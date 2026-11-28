@@ -6,7 +6,7 @@ History
 ------------------
 
 * Added ``json_string_indexes`` to ``FileDiscoveryLocatorResult``:
-  the indexes into ``locator``, counted from 0, of the elements whose value is a string that holds JSON.
+  the indexes into ``locator``, counted from 0, of the elements whose value is serialized JSON.
   It is ``None`` when there are none, or when the server predates the field.
 
 1.7.0 (2026-12-04)
