@@ -136,7 +136,7 @@ class InstanceSecretLinkErrorCode(enum.Enum):
     host_header_too_long = "host_header_too_long"
     """The hostname used to access DataMasque is longer than 253 characters, the longest that DNS allows."""
     insecure_instance_secret = "insecure_instance_secret"
-    """The instance secret is too short, or uses characters that a generated one does not. Rotate it, then try again."""
+    """The instance secret is too short, or uses invalid characters. Rotate it, then try again."""
 
 
 class InstanceSecretLinkError(DataMasqueApiError):
