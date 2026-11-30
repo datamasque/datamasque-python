@@ -64,7 +64,6 @@ class InstanceSecretClient(BaseClient):
 
         response = self.make_request("GET", "/api/instance-secret/", require_status_check=False)
         self._raise_for_link_error(response)
-        self._raise_for_status(response)
         fingerprint: str = response.json()["fingerprint"]
         return fingerprint
 
@@ -117,7 +116,6 @@ class InstanceSecretClient(BaseClient):
 
         response = self.make_request("POST", "/api/instance-secret/link/request/", require_status_check=False)
         self._raise_for_link_error(response)
-        self._raise_for_status(response)
         return InstanceSecretLinkRequest.model_validate(response.json())
 
     def get_pending_instance_secret_link_request(self) -> Optional[InstanceSecretLinkRequest]:
@@ -219,23 +217,25 @@ class InstanceSecretClient(BaseClient):
                 raise ValueError(f"`{name}` must not be empty.")
 
         response = self.make_request("POST", path, data=data, require_status_check=False)
-        self._raise_for_link_error(response)
-        self._raise_for_status(response, request_data=data)
+        self._raise_for_link_error(response, request_data=data)
         return response
 
-    @staticmethod
-    def _raise_for_link_error(response: Response) -> None:
-        """Raise `InstanceSecretLinkError` if `response` is a 400 with a link error code that this client knows."""
-        if response.status_code != 400:
-            return
+    def _raise_for_link_error(self, response: Response, *, request_data: Optional[dict[str, str]] = None) -> None:
+        """
+        Raise the error for a failed `response`, or do nothing if it succeeded.
 
-        # A 400 that is not a link error, or has a code that this version of the client does not know,
-        # is left for the caller to raise as a plain API error.
-        try:
-            error = response.json()
-            code = InstanceSecretLinkErrorCode(error["code"])
-            message = error["message"]
-        except (ValueError, KeyError, TypeError):
-            return
+        A 400 with a link error code that this client knows raises `InstanceSecretLinkError`,
+        and any other failure raises as `_raise_for_status` does.
+        """
+        if response.status_code == 400:
+            try:
+                error = response.json()
+                code = InstanceSecretLinkErrorCode(error["code"])
+                message = error["message"]
+            except (ValueError, KeyError, TypeError):
+                # Not a link error, or a code that this version of the client does not know.
+                pass
+            else:
+                raise InstanceSecretLinkError(message, code=code, response=response)
 
-        raise InstanceSecretLinkError(message, code=code, response=response)
+        self._raise_for_status(response, request_data=request_data)
