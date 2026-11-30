@@ -56,9 +56,15 @@ class InstanceSecretClient(BaseClient):
         Returns the fingerprint of the instance secret of this DataMasque instance.
 
         Two DataMasque instances have the same fingerprint only when they have the same instance secret.
+
+        Raises:
+            InstanceSecretLinkError: the server refuses to show the fingerprint,
+                for example because the instance secret is too short or contains invalid characters.
         """
 
-        response = self.make_request("GET", "/api/instance-secret/")
+        response = self.make_request("GET", "/api/instance-secret/", require_status_check=False)
+        self._raise_for_link_error(response)
+        self._raise_for_status(response)
         fingerprint: str = response.json()["fingerprint"]
         return fingerprint
 
@@ -103,9 +109,15 @@ class InstanceSecretClient(BaseClient):
 
         Pass the request code to `accept_instance_secret_link_request` on the sharing DataMasque instance.
         The new request code replaces the pending one, which can then no longer be used.
+
+        Raises:
+            InstanceSecretLinkError: the server refuses the request,
+                for example because the hostname used to reach it is too long to go in a request code.
         """
 
-        response = self.make_request("POST", "/api/instance-secret/link/request/")
+        response = self.make_request("POST", "/api/instance-secret/link/request/", require_status_check=False)
+        self._raise_for_link_error(response)
+        self._raise_for_status(response)
         return InstanceSecretLinkRequest.model_validate(response.json())
 
     def get_pending_instance_secret_link_request(self) -> Optional[InstanceSecretLinkRequest]:
@@ -207,17 +219,23 @@ class InstanceSecretClient(BaseClient):
                 raise ValueError(f"`{name}` must not be empty.")
 
         response = self.make_request("POST", path, data=data, require_status_check=False)
-        if response.status_code == 400:
-            # A 400 that is not a link error, or has a code that this version of the client does not know,
-            # is raised as a plain API error.
-            try:
-                error = response.json()
-                code = InstanceSecretLinkErrorCode(error["code"])
-                message = error["message"]
-            except (ValueError, KeyError, TypeError):
-                pass
-            else:
-                raise InstanceSecretLinkError(message, code=code, response=response)
-
+        self._raise_for_link_error(response)
         self._raise_for_status(response, request_data=data)
         return response
+
+    @staticmethod
+    def _raise_for_link_error(response: Response) -> None:
+        """Raise `InstanceSecretLinkError` if `response` is a 400 with a link error code that this client knows."""
+        if response.status_code != 400:
+            return
+
+        # A 400 that is not a link error, or has a code that this version of the client does not know,
+        # is left for the caller to raise as a plain API error.
+        try:
+            error = response.json()
+            code = InstanceSecretLinkErrorCode(error["code"])
+            message = error["message"]
+        except (ValueError, KeyError, TypeError):
+            return
+
+        raise InstanceSecretLinkError(message, code=code, response=response)

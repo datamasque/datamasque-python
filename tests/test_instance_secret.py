@@ -65,6 +65,30 @@ def test_get_instance_secret_fingerprint_returns_the_fingerprint(client):
         assert client.get_instance_secret_fingerprint() == SECRET_FINGERPRINT
 
 
+def test_get_instance_secret_fingerprint_raises_instance_secret_link_error_for_a_link_error(client):
+    message = "The instance secret of this DataMasque instance is too short, or contains invalid characters."
+    with requests_mock.Mocker() as m:
+        m.get(
+            "http://test-server/api/instance-secret/",
+            json={"code": "insecure_instance_secret", "message": message},
+            status_code=400,
+        )
+        with pytest.raises(InstanceSecretLinkError, match=re.escape(message)) as error_info:
+            client.get_instance_secret_fingerprint()
+
+    assert error_info.value.code is InstanceSecretLinkErrorCode.insecure_instance_secret
+
+
+def test_get_instance_secret_fingerprint_raises_data_masque_api_error_for_another_failure(client):
+    with requests_mock.Mocker() as m:
+        m.get("http://test-server/api/instance-secret/", json={"detail": "Not ready"}, status_code=503)
+        with pytest.raises(DataMasqueApiError) as error_info:
+            client.get_instance_secret_fingerprint()
+
+    assert not isinstance(error_info.value, InstanceSecretLinkError)
+    assert error_info.value.response.status_code == 503
+
+
 def test_get_current_instance_secret_links_returns_the_links_in_order(client):
     shared = link_json(
         "shared",
@@ -161,6 +185,26 @@ def test_create_instance_secret_link_request_posts_without_a_body(client):
 
     assert m.last_request.body is None
     assert link_request.request_code == "DMLINK-REQUEST"
+
+
+def test_create_instance_secret_link_request_raises_instance_secret_link_error_for_a_link_error(client):
+    message = "The hostname used to access DataMasque is longer than 253 characters."
+    with requests_mock.Mocker() as m:
+        m.post(f"{LINK_URL}/request/", json={"code": "host_header_too_long", "message": message}, status_code=400)
+        with pytest.raises(InstanceSecretLinkError, match=re.escape(message)) as error_info:
+            client.create_instance_secret_link_request()
+
+    assert error_info.value.code is InstanceSecretLinkErrorCode.host_header_too_long
+
+
+def test_create_instance_secret_link_request_raises_data_masque_api_error_for_another_failure(client):
+    with requests_mock.Mocker() as m:
+        m.post(f"{LINK_URL}/request/", json={"detail": "Forbidden"}, status_code=403)
+        with pytest.raises(DataMasqueApiError) as error_info:
+            client.create_instance_secret_link_request()
+
+    assert not isinstance(error_info.value, InstanceSecretLinkError)
+    assert error_info.value.response.status_code == 403
 
 
 def test_get_pending_instance_secret_link_request_returns_the_request(client):

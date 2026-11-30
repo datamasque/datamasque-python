@@ -12,8 +12,8 @@ History
 
 Requires server version 3.26.23
 
-1.7.0 (unreleased)
-------------------
+1.7.0
+-----
 
 * Added an optional ``instance`` field to ``DatabaseConnectionConfig``: the SQL Server named instance,
   taken from the Instance input in the connection form's advanced settings.
