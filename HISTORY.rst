@@ -2,9 +2,13 @@
 History
 =======
 
-1.7.0 (unreleased)
+1.7.0 (2026-12-04)
 ------------------
 
+* Added methods for the instance secret fingerprint
+  and for linking the instance secret with another DataMasque instance.
+* Added ``rotate_instance_secret``, which replaces the instance secret with a newly generated one.
+* Added ``get_current_instance_secret_links``, which returns the links that rotating the instance secret would end.
 * Added an optional ``instance`` field to ``DatabaseConnectionConfig``: the SQL Server named instance,
   taken from the Instance input in the connection form's advanced settings.
   It round-trips through ``list_connections`` and ``create_or_update_connection``,
@@ -12,6 +16,8 @@ History
 * ``DatabaseConnectionConfig.port`` is now optional.
   A SQL Server connection that names an instance is reached through the SQL Server Browser and stores no port,
   so a connection saved that way previously failed to deserialize.
+
+Requires server version 3.26.23
 
 1.6.0 (2026-11-20)
 ------------------
