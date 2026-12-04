@@ -2,7 +2,7 @@
 History
 =======
 
-1.8.0 (unreleased)
+1.8.0 (2026-12-04)
 ------------------
 
 * Added ``json_string_indexes`` to ``FileDiscoveryLocatorResult``:
