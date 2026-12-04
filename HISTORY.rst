@@ -2,9 +2,12 @@
 History
 =======
 
-1.7.0 (2026-12-04)
+1.7.0 (2026-11-23)
 ------------------
 
+* Added ``BigQueryConnectionConfig`` and ``DatabaseType.bigquery`` for BigQuery connections.
+  BigQuery is a preview connection type: the server refuses to create one until an administrator enables preview features.
+  ``acknowledge_time_travel_recovery`` is required, and the server refuses to save the connection unless it is ``True``.
 * Added methods for the instance secret fingerprint
   and for linking the instance secret with another DataMasque instance.
 * Added ``rotate_instance_secret``, which replaces the instance secret with a newly generated one.
