@@ -2,6 +2,14 @@
 History
 =======
 
+1.7.1 (2026-12-04)
+------------------
+
+* ``DiscoveryConfig.validation_error_details`` reads the server's ``validation_errors`` field
+  as well as the ``errors`` wrapper keyed by ``config_yaml``,
+  so an invalid ``create_discovery_config`` or ``update_discovery_config``
+  keeps the line and column of each validation error.
+
 1.7.0 (2026-12-04)
 ------------------
 
