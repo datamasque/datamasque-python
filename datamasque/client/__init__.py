@@ -20,6 +20,8 @@ from datamasque.client.exceptions import (
     DiscoveryConfigNotFoundError,
     FailedToStartError,
     IfmAuthError,
+    InstanceSecretLinkError,
+    InstanceSecretLinkErrorCode,
     InvalidDiscoveryConfigError,
     InvalidLibraryError,
     InvalidRulesetError,
@@ -112,6 +114,8 @@ from datamasque.client.models.discovery_config import (
 from datamasque.client.models.discovery_config_library import DiscoveryConfigLibrary, DiscoveryConfigLibraryId
 from datamasque.client.models.dm_instance import DataMasqueInstanceConfig
 from datamasque.client.models.files import (
+    CertificateDetails,
+    CertificateFile,
     DataMasqueFile,
     FileId,
     OracleWalletFile,
@@ -133,6 +137,15 @@ from datamasque.client.models.ifm import (
     RulesetPlanPartialUpdateRequest,
     RulesetPlanUpdateRequest,
 )
+from datamasque.client.models.instance_secret import (
+    InFlightSyncResult,
+    InstanceSecretLink,
+    InstanceSecretLinkKind,
+    InstanceSecretLinkRequest,
+    InstanceSecretLinkRequestVerification,
+    InstanceSecretLinkResponse,
+    InstanceSecretLinkResponseVerification,
+)
 from datamasque.client.models.license import LicenseInfo, SwitchableLicenseMetadata
 from datamasque.client.models.project import (
     Project,
@@ -142,6 +155,18 @@ from datamasque.client.models.project import (
     ProjectId,
     ProjectIdentifier,
     ProjectUpdateRequest,
+)
+from datamasque.client.models.remote_provider import (
+    CertificateVerification,
+    ParameterValue,
+    RemoteProvider,
+    RemoteProviderAuthType,
+    RemoteProviderId,
+    RemoteProviderItemValue,
+    RemoteProviderMethod,
+    RemoteProviderParameter,
+    RemoteProviderTestResult,
+    TokenBodyFormat,
 )
 from datamasque.client.models.resource import (
     ConnectionResource,
@@ -242,6 +267,9 @@ __all__ = [
     "BundleImportResult",
     "BundleImportStatus",
     "CassandraConnectionConfig",
+    "CertificateDetails",
+    "CertificateFile",
+    "CertificateVerification",
     "ColumnKind",
     "ColumnPreview",
     "CommonStatistics",
@@ -307,6 +335,15 @@ __all__ = [
     "IfmTokenInfo",
     "InDataDiscoveryConfig",
     "InDataDiscoveryRule",
+    "InFlightSyncResult",
+    "InstanceSecretLink",
+    "InstanceSecretLinkError",
+    "InstanceSecretLinkErrorCode",
+    "InstanceSecretLinkKind",
+    "InstanceSecretLinkRequest",
+    "InstanceSecretLinkRequestVerification",
+    "InstanceSecretLinkResponse",
+    "InstanceSecretLinkResponseVerification",
     "InvalidDiscoveryConfigError",
     "InvalidLibraryError",
     "InvalidRulesetError",
@@ -333,6 +370,7 @@ __all__ = [
     "NumericSummaries",
     "NumericTemporalDisclosureLevel",
     "OracleWalletFile",
+    "ParameterValue",
     "PatternComposition",
     "PatternEntry",
     "PatternsStatistics",
@@ -348,6 +386,13 @@ __all__ = [
     "RGConfigId",
     "RGConfigNotFoundError",
     "ReferencingForeignKey",
+    "RemoteProvider",
+    "RemoteProviderAuthType",
+    "RemoteProviderId",
+    "RemoteProviderItemValue",
+    "RemoteProviderMethod",
+    "RemoteProviderParameter",
+    "RemoteProviderTestResult",
     "Resource",
     "ResourceMoveConflict",
     "ResourceMoveConflictReason",
@@ -408,6 +453,7 @@ __all__ = [
     "TemporalPreview",
     "TemporalStatistics",
     "TemporalSummaries",
+    "TokenBodyFormat",
     "UnfinishedRun",
     "UnstructuredDiscoveryDirectory",
     "UnstructuredDiscoveryDirectoryOrdering",

@@ -75,6 +75,14 @@ datamasque.client.models.ifm module
    :undoc-members:
    :show-inheritance:
 
+datamasque.client.models.instance_secret module
+-----------------------------------------------
+
+.. automodule:: datamasque.client.models.instance_secret
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 datamasque.client.models.license module
 ---------------------------------------
 
@@ -111,6 +119,14 @@ datamasque.client.models.rg_config module
 -----------------------------------------
 
 .. automodule:: datamasque.client.models.rg_config
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+datamasque.client.models.remote_provider module
+-----------------------------------------------
+
+.. automodule:: datamasque.client.models.remote_provider
    :members:
    :undoc-members:
    :show-inheritance:

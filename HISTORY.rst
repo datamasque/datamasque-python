@@ -8,14 +8,41 @@ History
 * Added ``BigQueryConnectionConfig`` and ``DatabaseType.bigquery`` for BigQuery connections.
   BigQuery is a preview connection type: the server refuses to create one until an administrator enables preview features.
   ``acknowledge_time_travel_recovery`` is required, and the server refuses to save the connection unless it is ``True``.
+* Added methods for the instance secret fingerprint
+  and for linking the instance secret with another DataMasque instance.
+* Added ``rotate_instance_secret``, which replaces the instance secret with a newly generated one.
+* Added ``get_current_instance_secret_links``, which returns the links that rotating the instance secret would end.
+* Added remote providers, the customer-hosted services that the ``remote_http`` mask sends values to:
+  ``RemoteProvider`` and ``list_remote_providers``, ``get_remote_provider``, ``get_remote_provider_by_name``,
+  ``create_remote_provider``, ``update_remote_provider``, ``create_or_update_remote_provider``,
+  ``delete_remote_provider_by_id_if_exists``, ``delete_remote_provider_by_name_if_exists``
+  and ``test_remote_provider``.
+  The secret is write-only: the server never returns it, and ``has_secret`` says whether one is saved.
+  ``query`` holds fixed query string pairs that every request carries,
+  and ``item_values`` (a list of ``RemoteProviderItemValue``) holds fixed fields written into every item of the request body.
+  The server refuses the parameter names ``dm_values``, ``dm_value`` and ``dm_key`` in any case.
+  Every call needs an administrator.
+* Added an optional ``instance`` field to ``DatabaseConnectionConfig``: the SQL Server named instance,
+  taken from the Instance input in the connection form's advanced settings.
+  It round-trips through ``list_connections`` and ``create_or_update_connection``,
+  and is sent only for ``mssql`` and ``mssql_linked``, the two engines that have it on the server.
+* ``DatabaseConnectionConfig.port`` is now optional.
+  A SQL Server connection that names an instance is reached through the SQL Server Browser and stores no port,
+  so a connection saved that way previously failed to deserialize.
 
-Requires server version 3.26.22.
+Requires server version 3.26.23
 
 1.6.0 (2026-11-20)
 ------------------
 
 * Added project models and management APIs.
 * Added resource management APIs.
+* Added ``CertificateFile``, the file type for X.509 certificates that DataMasque trusts to verify a server,
+  with the details of each certificate in ``certificates``.
+  ``ResourceTypeName`` gains ``certificates``.
+* ``list_resources`` leaves out a resource type that the client does not know,
+  and a ``ProjectDeleteConflict`` of such a type has ``type`` set to ``None``,
+  so a newer server's resource types do not break the client.
 * ``move_resources`` moves all the resources or none, skips a resource already in the destination, and raises ``ResourceMoveConflictError`` on a conflict.
 * Added ``default_project`` to ``DataMasqueInstanceConfig``.
 * Added a ``project`` field to ``ConnectionConfig``, ``Ruleset``, ``RulesetLibrary``, ``DiscoveryConfig``,

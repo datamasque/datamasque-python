@@ -6,8 +6,10 @@ from datamasque.client.discovery_config_libraries import DiscoveryConfigLibraryC
 from datamasque.client.discovery_configs import DiscoveryConfigClient
 from datamasque.client.files import FileClient
 from datamasque.client.git import GitClient
+from datamasque.client.instance_secret import InstanceSecretClient
 from datamasque.client.license import LicenseClient
 from datamasque.client.projects import ProjectClient
+from datamasque.client.remote_providers import RemoteProviderClient
 from datamasque.client.resources import ResourceClient
 from datamasque.client.rg_configs import RGConfigClient
 from datamasque.client.ruleset_libraries import RulesetLibraryClient
@@ -38,8 +40,10 @@ class DataMasqueClient(
     GitClient,
     TableReferenceClient,
     RGConfigClient,
+    RemoteProviderClient,
     UserClient,
     SettingsClient,
+    InstanceSecretClient,
 ):
     """
     Client for a DataMasque server instance.
