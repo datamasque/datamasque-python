@@ -12,8 +12,12 @@ import requests_mock
 from pydantic import BaseModel
 
 from datamasque.client import DataMasqueClient
-from datamasque.client.exceptions import DataMasqueApiError
-from datamasque.client.models.license import LicenseInfo, PendingLicense
+from datamasque.client.exceptions import (
+    DataMasqueApiError,
+    LicenseActivationError,
+    LicenseActivationErrorCode,
+)
+from datamasque.client.models.license import LicenseActivationRequestCode, LicenseInfo, PendingLicense
 
 INSTALLED_LICENSE_JSON = {
     "uuid": "0f6f2c1e-9a53-4b8e-8d0c-2f1d6f0f8a11",
@@ -197,3 +201,72 @@ def test_get_current_license_info_reads_activation_fields(
     assert result.requires_activation is expected_requires_activation
     assert result.is_activated is expected_is_activated
     assert result.model_extra == {}
+
+
+ACTIVATION_REQUEST_URL = "http://test-server/api/license/activation/request/"
+
+
+@pytest.mark.parametrize("environment_fingerprint", ["ec2:i-0123456789abcdef0", None])
+def test_get_license_activation_request(client: DataMasqueClient, environment_fingerprint: Optional[str]) -> None:
+    response_json = {
+        "request_code": "DMACT1.REQ.eyJob3N0bmFtZSI6InRlc3RzZXJ2ZXIifQ.0a1b2c3d",
+        "environment_fingerprint": environment_fingerprint,
+        "created_at": "2026-12-07T04:00:00Z",
+    }
+    with requests_mock.Mocker() as m_request:
+        m_request.get(ACTIVATION_REQUEST_URL, json=response_json, status_code=200)
+        result = client.get_license_activation_request()
+
+    assert isinstance(result, LicenseActivationRequestCode)
+    assert result.request_code == response_json["request_code"]
+    assert result.environment_fingerprint == environment_fingerprint
+    assert result.created_at == datetime.fromisoformat("2026-12-07T04:00:00+00:00")
+    assert result.model_extra == {}
+
+
+@pytest.mark.parametrize("error_code", [code.value for code in LicenseActivationErrorCode])
+def test_get_license_activation_request_raises_license_activation_error_for_an_activation_error(
+    client: DataMasqueClient, error_code: str
+) -> None:
+    message = "DataMasque cannot create an activation request code."
+    response_json = {"code": error_code, "message": message}
+    with requests_mock.Mocker() as m_request:
+        m_request.get(ACTIVATION_REQUEST_URL, json=response_json, status_code=400)
+        with pytest.raises(LicenseActivationError, match=message) as exc_info:
+            client.get_license_activation_request()
+
+    assert exc_info.value.code is LicenseActivationErrorCode(error_code)
+    assert exc_info.value.response.json() == response_json
+
+
+@pytest.mark.parametrize(
+    ("status_code", "response_json"),
+    [
+        pytest.param(400, {"code": "from_a_newer_server", "message": "Something new."}, id="unknown-code"),
+        pytest.param(400, {"code": "no_pending_license"}, id="no-message"),
+        pytest.param(400, ["no_pending_license"], id="list-body"),
+        pytest.param(403, {"detail": "You do not have permission to perform this action."}, id="forbidden"),
+        pytest.param(404, {"detail": "Not found."}, id="server-predates-activation"),
+    ],
+)
+def test_get_license_activation_request_raises_api_error_for_another_failure(
+    client: DataMasqueClient, status_code: int, response_json: Any
+) -> None:
+    with requests_mock.Mocker() as m_request:
+        m_request.get(ACTIVATION_REQUEST_URL, json=response_json, status_code=status_code)
+        with pytest.raises(DataMasqueApiError) as exc_info:
+            client.get_license_activation_request()
+
+    assert not isinstance(exc_info.value, LicenseActivationError)
+    assert exc_info.value.response.status_code == status_code
+    assert exc_info.value.response.json() == response_json
+
+
+def test_get_license_activation_request_raises_api_error_for_a_400_that_is_not_json(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m_request:
+        m_request.get(ACTIVATION_REQUEST_URL, text="Bad Request", status_code=400)
+        with pytest.raises(DataMasqueApiError) as exc_info:
+            client.get_license_activation_request()
+
+    assert not isinstance(exc_info.value, LicenseActivationError)
+    assert exc_info.value.response.status_code == 400
