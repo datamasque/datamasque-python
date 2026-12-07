@@ -2,6 +2,13 @@
 History
 =======
 
+1.10.0 (2026-12-18)
+-------------------
+
+* Added ``older_link_format`` and ``request_mismatch`` to ``InstanceSecretLinkErrorCode``.
+
+Requires server version 3.26.24.
+
 1.9.0 (2026-12-15)
 ------------------
 
