@@ -777,6 +777,9 @@ def _schema_discovery_row(row_id: int, column_name: str, table_name: str = "user
             "foreign_keys": [],
             "discovery_matches": [],
             "constraint_columns": [],
+            "is_primary_key": False,
+            "is_unique_key": False,
+            "uk_constraint_names": [],
             "unique_index_names": [],
             "referencing_foreign_keys": [],
             "constraint": "",
@@ -799,6 +802,80 @@ def test_schema_discovery_result_parses_safe_data_preview():
     assert isinstance(preview, StringPreview)
     assert preview.sampled_from == "data/people.csv"
     assert preview.statistics_common.count_distinct == 988
+
+
+def test_key_fields_identify_primary_key() -> None:
+    row = _schema_discovery_row(1, "id")
+    row["data"]["is_primary_key"] = True
+    column = SchemaDiscoveryResult.model_validate(row).data
+
+    assert column.is_primary_key is True
+    assert column.is_unique_key is False
+    assert column.uk_constraint_names == []
+    assert column.model_extra == {}
+
+
+def test_key_fields_identify_single_unique_key() -> None:
+    row = _schema_discovery_row(1, "email", "customers")
+    row["data"].update(
+        is_unique_key=True, uk_constraint_name="uk_customers_email", uk_constraint_names=["uk_customers_email"]
+    )
+    column = SchemaDiscoveryResult.model_validate(row).data
+
+    assert column.is_primary_key is False
+    assert column.is_unique_key is True
+    assert column.uk_constraint_name == "uk_customers_email"
+    assert column.uk_constraint_names == ["uk_customers_email"]
+    assert column.model_extra == {}
+
+
+def test_key_fields_preserve_multiple_unique_keys_in_order() -> None:
+    row = _schema_discovery_row(1, "email", "customers")
+    row["data"].update(
+        is_unique_key=True,
+        uk_constraint_name="uk_customers_a",
+        uk_constraint_names=["uk_customers_a", "uk_customers_b"],
+    )
+    column = SchemaDiscoveryResult.model_validate(row).data
+
+    assert column.uk_constraint_names == ["uk_customers_a", "uk_customers_b"]
+    assert column.uk_constraint_name == "uk_customers_a"
+    assert column.model_extra == {}
+
+
+def test_key_fields_are_neutral_for_non_key_column() -> None:
+    column = SchemaDiscoveryResult.model_validate(_schema_discovery_row(1, "name")).data
+
+    assert column.is_primary_key is False
+    assert column.is_unique_key is False
+    assert column.uk_constraint_names == []
+    assert column.model_extra == {}
+
+
+@pytest.mark.parametrize("field", ["is_primary_key", "is_unique_key", "uk_constraint_names"])
+def test_key_fields_reject_missing_field(field: str) -> None:
+    row = _schema_discovery_row(1, "name")
+    del row["data"][field]
+
+    with pytest.raises(ValidationError) as exc:
+        SchemaDiscoveryResult.model_validate(row)
+
+    assert exc.value.errors(include_url=False, include_input=False) == [
+        {"type": "missing", "loc": ("data", field), "msg": "Field required"}
+    ]
+
+
+def test_key_fields_survive_model_dump_round_trip() -> None:
+    row = _schema_discovery_row(1, "id", "customers")
+    row["data"].update(is_primary_key=True, is_unique_key=True, uk_constraint_names=["uk_customers_a"])
+    dumped = SchemaDiscoveryResult.model_validate(row).model_dump()
+
+    assert dumped["data"]["is_primary_key"] is True
+    assert dumped["data"]["is_unique_key"] is True
+    assert dumped["data"]["uk_constraint_names"] == ["uk_customers_a"]
+    restored = SchemaDiscoveryResult.model_validate(dumped)
+    assert restored.model_dump() == dumped
+    assert restored.data.model_extra == {}
 
 
 def test_schema_discovery_result_parses_max_length_unit() -> None:

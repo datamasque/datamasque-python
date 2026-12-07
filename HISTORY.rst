@@ -2,6 +2,13 @@
 History
 =======
 
+1.9.0 (unreleased)
+------------------
+
+* ``SchemaDiscoveryColumn`` now requires ``is_primary_key``, ``is_unique_key`` and ``uk_constraint_names``.
+
+Requires server version 3.26.23.
+
 1.8.0 (2026-12-04)
 ------------------
 

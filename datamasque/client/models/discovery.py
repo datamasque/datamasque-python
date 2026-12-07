@@ -398,6 +398,9 @@ class SchemaDiscoveryColumn(BaseModel):
     constraint_columns: list[str]
     pk_constraint_name: Optional[str] = None
     uk_constraint_name: Optional[str] = None
+    is_primary_key: bool
+    is_unique_key: bool
+    uk_constraint_names: list[str]
     unique_index_names: list[str]
     referencing_foreign_keys: list[ReferencingForeignKey]
     constraint: str  # Primary or Unique, or empty string if column does not participate in a PK/UK
