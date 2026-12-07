@@ -25,6 +25,8 @@ from datamasque.client.exceptions import (
     InvalidDiscoveryConfigError,
     InvalidLibraryError,
     InvalidRulesetError,
+    LicenseActivationError,
+    LicenseActivationErrorCode,
     ProjectDeleteConflictError,
     ResourceMoveConflictError,
     RGConfigNotFoundError,
@@ -146,7 +148,12 @@ from datamasque.client.models.instance_secret import (
     InstanceSecretLinkResponse,
     InstanceSecretLinkResponseVerification,
 )
-from datamasque.client.models.license import LicenseInfo, PendingLicense, SwitchableLicenseMetadata
+from datamasque.client.models.license import (
+    LicenseActivationRequestCode,
+    LicenseInfo,
+    PendingLicense,
+    SwitchableLicenseMetadata,
+)
 from datamasque.client.models.project import (
     Project,
     ProjectCreateRequest,
@@ -352,6 +359,9 @@ __all__ = [
     "LengthUnit",
     "LengthsStatistics",
     "LibraryImportResult",
+    "LicenseActivationError",
+    "LicenseActivationErrorCode",
+    "LicenseActivationRequestCode",
     "LicenseInfo",
     "LicenseLock",
     "Locator",
