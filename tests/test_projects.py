@@ -98,7 +98,10 @@ CONFLICTS = [
 
 def test_create_request_rejects_unknown_fields() -> None:
     with pytest.raises(ValidationError, match="archived"):
-        ProjectCreateRequest(name="Banking", archived=True)  # type: ignore[call-arg]
+        ProjectCreateRequest(
+            name="Banking",
+            archived=True,  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
+        )
 
 
 def test_create_project(client: DataMasqueClient) -> None:
@@ -468,8 +471,10 @@ def test_unwrap_project_id_rejects_a_string_that_does_not_start_with_an_id(proje
 
 def test_update_request_rejects_unknown_fields() -> None:
     with pytest.raises(ValidationError) as exc_info:
-        # mypy rejects the unknown field, which the test passes on purpose.
-        ProjectUpdateRequest(name="Banking", archived=True)  # type: ignore[call-arg]
+        ProjectUpdateRequest(
+            name="Banking",
+            archived=True,  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
+        )
 
     assert [(error["loc"], error["msg"]) for error in exc_info.value.errors()] == [
         (("archived",), "Extra inputs are not permitted")

@@ -942,13 +942,19 @@ def test_start_schema_discovery_run_raises_on_non_201(client):
 def test_schema_discovery_request_rejects_discovery_config():
     """The v1 schema-discovery request rejects `discovery_config` and points the user at the from-config method."""
     with pytest.raises(ValidationError, match="start_schema_discovery_run_from_config"):
-        SchemaDiscoveryRequest(connection="conn-1", discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID))
+        SchemaDiscoveryRequest(
+            connection="conn-1",
+            discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID),  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
+        )
 
 
 def test_file_data_discovery_request_rejects_discovery_config():
     """The v1 file-data-discovery request rejects `discovery_config` and points the user at the from-config method."""
     with pytest.raises(ValidationError, match="start_file_data_discovery_run_from_config"):
-        FileDataDiscoveryRequest(connection="conn-1", discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID))
+        FileDataDiscoveryRequest(
+            connection="conn-1",
+            discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID),  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
+        )
 
 
 def test_start_file_data_discovery_run_minimal(client):
@@ -1294,7 +1300,7 @@ def test_schema_discovery_from_config_request_rejects_legacy_fields():
         SchemaDiscoveryFromConfigRequest(
             connection="conn-1",
             discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID),
-            custom_keywords=["foo"],
+            custom_keywords=["foo"],  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
         )
 
 
@@ -1692,7 +1698,7 @@ def test_ruleset_generation_request_rejects_rg_config():
         RulesetGenerationRequest(
             connection="conn-1",
             selected_columns={"public": {"users": ["email"]}},
-            rg_config=RGConfigId(RG_CONFIG_ID),
+            rg_config=RGConfigId(RG_CONFIG_ID),  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
         )
 
 
@@ -1751,7 +1757,7 @@ def test_file_ruleset_generation_request_rejects_rg_config():
         FileRulesetGenerationRequest(
             connection="conn-1",
             selected_data=[UserSelection(locators=[["a"]], files=["f1.csv"])],
-            rg_config=RGConfigId(RG_CONFIG_ID),
+            rg_config=RGConfigId(RG_CONFIG_ID),  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
         )
 
 
