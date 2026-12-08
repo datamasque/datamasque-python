@@ -153,7 +153,7 @@ def test_user_update(client):
         )
 
         user = User(email=fake.email(), username="builder", roles=[UserRole.mask_builder])
-        user.id = 1
+        user.id = UserId(1)
         user.password = "shouldn't be changed"
         modified_user = client.create_or_update_user(user)
         assert modified_user.id == 1
@@ -171,7 +171,7 @@ def test_user_update_with_password(client):
         )
 
         user = User(email=fake.email(), username="builder", roles=[UserRole.mask_builder])
-        user.id = 1
+        user.id = UserId(1)
         user.password = old_password
         modified_user = client.create_or_update_user(
             user,
@@ -259,7 +259,7 @@ def test_user_reset_password(client):
             status_code=200,
         )
         user = User(email=fake.email(), username="builder", roles=[UserRole.mask_builder])
-        user.id = 1
+        user.id = UserId(1)
         password = client.reset_password_for_user(user)
         assert password == temp_password
         assert user.password == temp_password
