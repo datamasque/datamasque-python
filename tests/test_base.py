@@ -188,7 +188,7 @@ def test_make_request_non_dict_request_data_not_logged(client, caplog):
             with pytest.raises(DataMasqueApiError):
                 # make_request's signature says `data: Optional[dict]`,
                 # but guard against a caller passing e.g. a list anyway.
-                client.make_request("POST", "/api/anything/", data=["not", "a", "dict"])  # type: ignore[arg-type]
+                client.make_request("POST", "/api/anything/", data=["not", "a", "dict"])
 
     assert not any("Request data was" in r.getMessage() for r in caplog.records)
 

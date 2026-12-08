@@ -182,7 +182,7 @@ def test_delete_file_if_exists(client, file_type, file_exists):
 def test_delete_file_if_exists_raises_when_id_not_set(client):
     """`delete_file_if_exists` requires a file object that has been persisted on the server."""
     unpersisted_file = SeedFile(
-        id=None,  # type: ignore[arg-type]
+        id=None,
         name="never_uploaded",
         created_date=datetime(2024, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
         modified_date=None,
