@@ -160,7 +160,7 @@ class DataMasqueIfmClient:
         offset = 0
         while True:
             response = self._make_request("GET", path, params={"limit": page_size, "offset": offset})
-            page = IfmPage[model].model_validate(response.json())  # type: ignore[valid-type]
+            page = IfmPage[model].model_validate(response.json())  # ty: ignore[invalid-type-form]  # Pydantic specializes the page at runtime.
             yield from page.items
             offset += len(page.items)
             if not page.items or offset >= page.total:
