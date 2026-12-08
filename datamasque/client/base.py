@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from io import BufferedIOBase, BytesIO, TextIOBase
 from pathlib import Path
-from typing import Any, Callable, Iterator, Optional, Type, TypeVar, Union
+from typing import Any, Callable, Generator, Iterator, Optional, Type, TypeVar, Union
 from urllib.parse import urljoin
 
 import requests
@@ -89,7 +89,7 @@ def _redact_sensitive(value: Any) -> Any:
 
 
 @contextmanager
-def suppress_insecure_warning_if_needed(verify_ssl: bool) -> Iterator[None]:
+def suppress_insecure_warning_if_needed(verify_ssl: bool) -> Generator[None, None, None]:
     """Scope-limited suppression of `InsecureRequestWarning` when TLS verification is disabled."""
 
     if verify_ssl:
@@ -148,7 +148,7 @@ class BaseClient:
             install_spcs_gateway_auth(self._session, connection_config.spcs_pat)
 
     @contextmanager
-    def _maybe_suppress_insecure_warning(self) -> Iterator[None]:
+    def _maybe_suppress_insecure_warning(self) -> Generator[None, None, None]:
         # `urllib3.disable_warnings` is global,
         # so instead we scope the suppression to this single call via `warnings.catch_warnings`.
         # Clients that leave `verify_ssl=True` never touch the warning filter at all.

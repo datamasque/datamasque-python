@@ -10,7 +10,7 @@ Users may also supply a `token_source` callable in the connection config to bypa
 
 import logging
 from contextlib import contextmanager
-from typing import Callable, Iterator, Optional, Type, TypeVar, Union
+from typing import Callable, Generator, Iterator, Optional, Type, TypeVar, Union
 from urllib.parse import urljoin
 
 import requests
@@ -144,7 +144,7 @@ class DataMasqueIfmClient:
         self.authenticate()
 
     @contextmanager
-    def _maybe_suppress_insecure_warning(self) -> Iterator[None]:
+    def _maybe_suppress_insecure_warning(self) -> Generator[None, None, None]:
         with suppress_insecure_warning_if_needed(self.verify_ssl):
             yield
 
