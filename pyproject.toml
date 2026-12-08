@@ -53,14 +53,13 @@ dev = [
     "faker>=22.2.0",
     "pytest-cov>=4.1.0",
     "requests-mock>=1.11.0",
-    "mypy>=1.8.0",
+    "ty==1.0.0",
     "types-requests>=2.31.0",
 ]
 
 [tool.ruff]
 exclude = [
     ".git",
-    ".mypy_cache",
     ".ruff_cache",
     "__pycache__",
     "node_modules",
@@ -96,23 +95,8 @@ quote-style = "preserve"
 [tool.pytest.ini_options]
 addopts = "--ignore=setup.py"
 
-[tool.mypy]
-python_version = "3.9"
-explicit_package_bases = true
-warn_unused_configs = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-check_untyped_defs = true
-strict_optional = true
-warn_redundant_casts = true
-# Relax - API boundaries return Any from response.json()
-warn_return_any = false
-plugins = ["pydantic.mypy"]
-
-[tool.pydantic-mypy]
-init_forbid_extra = true
-init_typed = true
-warn_required_dynamic_aliases = true
+[tool.ty.environment]
+python-version = "3.9"
 
 [tool.hatch.build.targets.wheel]
 packages = ["datamasque"]
