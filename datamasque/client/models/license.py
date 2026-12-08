@@ -125,7 +125,7 @@ class LicenseActivationRequestCode(BaseModel):
     Paste `request_code` into the activation page of the DataMasque Portal.
     The server returns the same code until the pending license is abandoned or replaced,
     the platform identity of the DataMasque instance changes,
-    or the DataMasque services restart.
+    or DataMasque restarts.
     """
 
     model_config = ConfigDict(extra="allow")

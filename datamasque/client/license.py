@@ -100,7 +100,7 @@ class LicenseClient(BaseClient):
         The server creates the request the first time, then returns the same one
         until the pending license is abandoned or replaced,
         the platform identity of the DataMasque instance changes,
-        or the DataMasque services restart.
+        or DataMasque restarts.
         Requires a client that logs in with an admin user's `username` and `password`.
 
         Raises:
