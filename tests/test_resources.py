@@ -155,7 +155,10 @@ def test_list_resources_keeps_each_resources_position(client: DataMasqueClient) 
         )
         resources = client.list_resources(ordering=ResourceOrdering.modified, descending=True)
 
-    in_order = sorted((resource for group in resources.values() for resource in group), key=lambda r: r.position)
+    in_order = sorted(
+        (resource for group in resources.values() for resource in group),
+        key=lambda resource: cast(int, resource.position),
+    )
     assert [resource.id for resource in in_order] == [RULESET["id"], CONNECTION["id"]]
 
 
