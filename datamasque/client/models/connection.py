@@ -255,8 +255,7 @@ class DocumentDbConnectionConfig(MongoConnectionConfig):
     and only differs by `db_type`/`database_type`.
     """
 
-    # Narrowing the inherited Literal is a deliberate Pydantic discriminator override.
-    db_type: Literal["documentdb"] = "documentdb"  # type: ignore[assignment]
+    db_type: Literal["documentdb"] = "documentdb"  # ty: ignore[incompatible-attribute-override]  # Pydantic requires this discriminator.
 
     @property
     def database_type(self) -> DatabaseType:
@@ -275,8 +274,7 @@ class CosmosDbConnectionConfig(MongoConnectionConfig):
     rejected, so the run is not recorded.
     """
 
-    # Narrowing the inherited Literal is a deliberate Pydantic discriminator override.
-    db_type: Literal["cosmosdb"] = "cosmosdb"  # type: ignore[assignment]
+    db_type: Literal["cosmosdb"] = "cosmosdb"  # ty: ignore[incompatible-attribute-override]  # Pydantic requires this discriminator.
     port: int = 10255
     tls: bool = True
     retry_writes: bool = False
