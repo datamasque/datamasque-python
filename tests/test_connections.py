@@ -1,7 +1,7 @@
 """Tests for `ConnectionClient` (CRUD + Snowflake-specific behaviour)."""
 
 from datetime import datetime, timezone
-from typing import Union
+from typing import Any, Union
 
 import pytest
 import requests_mock
@@ -2048,7 +2048,7 @@ def test_connection_config_dispatch_picks_salesforce_subclass():
 
 
 def _bigquery_connection(**overrides) -> BigQueryConnectionConfig:
-    fields = {
+    fields: dict[str, Any] = {
         "project": PROJECT,
         "name": "bigquery",
         "project_id": "my-gcp-project",

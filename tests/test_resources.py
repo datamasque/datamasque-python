@@ -1,7 +1,7 @@
 """Tests for listing and moving resources with the DataMasque client."""
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 import pytest
 import requests_mock
@@ -64,17 +64,17 @@ def test_list_resources_groups_them_by_type_name(client: DataMasqueClient) -> No
         resources = client.list_resources()
 
     assert sorted(resources) == ["connections", "rulesets", "seeds"]
-    (ruleset,) = resources["rulesets"]
+    (ruleset,) = resources[ResourceTypeName.rulesets]
     assert isinstance(ruleset, RulesetResource)
     assert ruleset.id == RULESET["id"]
     assert ruleset.name == "mask_customers"
     assert ruleset.project == "7-banking"
     assert ruleset.created == datetime.fromisoformat("2026-10-01T10:00:00+00:00")
     assert ruleset.mask_type is MaskType.database
-    (connection,) = resources["connections"]
+    (connection,) = resources[ResourceTypeName.connections]
     assert isinstance(connection, ConnectionResource)
     assert connection.created is None
-    (seed,) = resources["seeds"]
+    (seed,) = resources[ResourceTypeName.seeds]
     assert type(seed) is Resource
     assert seed.project is None
     assert seed.position is None
@@ -192,8 +192,11 @@ def test_list_resources_follows_every_page_and_merges_the_groups(client: DataMas
         )
         resources = client.list_resources(page_size=2)
 
-    assert [ruleset.id for ruleset in resources["rulesets"]] == [RULESET["id"], "c3d1e5f7-0000-4000-8000-000000000001"]
-    assert [connection.id for connection in resources["connections"]] == [CONNECTION["id"]]
+    assert [ruleset.id for ruleset in resources[ResourceTypeName.rulesets]] == [
+        RULESET["id"],
+        "c3d1e5f7-0000-4000-8000-000000000001",
+    ]
+    assert [connection.id for connection in resources[ResourceTypeName.connections]] == [CONNECTION["id"]]
     assert m.call_count == 2
     assert m.request_history[1].qs == {"limit": ["2"], "offset": ["2"]}
 
@@ -318,7 +321,7 @@ def test_move_resources_takes_a_listed_resources_project_as_the_destination(clie
     listed = RulesetResource.model_validate(RULESET)
     with requests_mock.Mocker() as m:
         m.post("http://test-server/api/resources/move/", json={"moved": 2})
-        client.move_resources(MOVING, listed.project)
+        client.move_resources(MOVING, cast(str, listed.project))
 
     assert m.last_request.json()["destination"] == "7"
 

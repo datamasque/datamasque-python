@@ -271,7 +271,12 @@ def test_upload_file_retries_on_401(config):
                     },
                 ],
             )
-            client.upload_file(SeedFile, "seed.csv", file_content, PROJECT_ID)
+            client.upload_file(
+                SeedFile,
+                "seed.csv",
+                file_content,  # ty: ignore[invalid-argument-type]  # The public type omits supported file-like objects.
+                PROJECT_ID,
+            )
 
             assert m_request.call_count == 2
             first_form = parse_multipart_form(m_request.request_history[0])
