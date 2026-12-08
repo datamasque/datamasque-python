@@ -432,12 +432,12 @@ def test_masking_run_request_model_dump_minimal():
 def test_masking_run_request_requires_ruleset():
     """Omitting `ruleset` raises a validation error — `start_masking_run` only supports runs with a stored ruleset."""
     with pytest.raises(ValueError, match="ruleset"):
-        MaskingRunRequest(connection="conn-1")  # type: ignore[call-arg]
+        MaskingRunRequest(connection="conn-1")  # ty: ignore[missing-argument]  # The test verifies runtime validation.
 
 
 def test_masking_run_request_accepts_connection_config_and_ruleset_objects():
     """Callers may pass full `ConnectionConfig` / `Ruleset` objects; their IDs are extracted at construction."""
-    connection = DatabaseConnectionConfig(
+    connection = DatabaseConnectionConfig(  # ty: ignore[missing-argument]  # Pydantic resolves the db_type alias.
         project=PROJECT,
         id=ConnectionId("conn-uuid"),
         name="prod_db",
@@ -447,7 +447,7 @@ def test_masking_run_request_accepts_connection_config_and_ruleset_objects():
         database="app",
         user="masker",
     )
-    dest = DatabaseConnectionConfig(
+    dest = DatabaseConnectionConfig(  # ty: ignore[missing-argument]  # Pydantic resolves the db_type alias.
         project=PROJECT,
         id=ConnectionId("dest-uuid"),
         name="staging_db",
@@ -475,7 +475,7 @@ def test_masking_run_request_accepts_connection_config_and_ruleset_objects():
 
 def test_masking_run_request_rejects_unpersisted_connection():
     """A `ConnectionConfig` without an `id` means the caller hasn't created it yet — raise at construction."""
-    connection = DatabaseConnectionConfig(
+    connection = DatabaseConnectionConfig(  # ty: ignore[missing-argument]  # Pydantic resolves the db_type alias.
         project=PROJECT,
         name="not_yet_created",
         db_type=DatabaseType.postgres,
