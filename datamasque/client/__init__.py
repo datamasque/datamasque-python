@@ -146,7 +146,7 @@ from datamasque.client.models.instance_secret import (
     InstanceSecretLinkResponse,
     InstanceSecretLinkResponseVerification,
 )
-from datamasque.client.models.license import LicenseInfo, SwitchableLicenseMetadata
+from datamasque.client.models.license import LicenseInfo, PendingLicense, SwitchableLicenseMetadata
 from datamasque.client.models.project import (
     Project,
     ProjectCreateRequest,
@@ -374,6 +374,7 @@ __all__ = [
     "PatternComposition",
     "PatternEntry",
     "PatternsStatistics",
+    "PendingLicense",
     "Project",
     "ProjectCreateRequest",
     "ProjectDeleteConflict",
