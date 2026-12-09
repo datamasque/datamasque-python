@@ -2,6 +2,13 @@
 History
 =======
 
+1.8.0 (2026-12-04)
+------------------
+
+* Added ``json_string_indexes`` to ``FileDiscoveryLocatorResult``:
+  the indexes into ``locator``, counted from 0, of the elements discovery read as serialized JSON.
+  It is ``None`` when there are none, or when the server predates the field.
+
 1.7.0 (2026-12-04)
 ------------------
 
