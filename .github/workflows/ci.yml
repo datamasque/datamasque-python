@@ -35,7 +35,7 @@ jobs:
         run: uv run ruff format --check datamasque tests
 
   typecheck:
-    name: Typecheck (mypy)
+    name: Typecheck (ty)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,8 +51,8 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen
 
-      - name: mypy
-        run: uv run mypy datamasque
+      - name: ty
+        run: uv run ty check
 
   test:
     name: Tests (py${{ matrix.python-version }})

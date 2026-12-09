@@ -1,5 +1,7 @@
 """Tests for pagination infrastructure (Page, IfmPage, _iter_paginated, _iter_ifm_paginated)."""
 
+from typing import Any, cast
+
 import requests_mock
 from pydantic import BaseModel
 
@@ -35,7 +37,7 @@ def test_page_preserves_extra_fields():
         "some_extra": "value",
     }
     page = Page[Item].model_validate(raw)
-    assert page.model_extra["some_extra"] == "value"
+    assert cast(dict[str, Any], page.model_extra)["some_extra"] == "value"
 
 
 def test_ifm_page_model_validate_round_trip():

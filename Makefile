@@ -1,4 +1,4 @@
-.PHONY: build clean clean-build clean-pyc clean-test coverage docs format help lint lint/ruff lint/format lint/mypy servedocs test
+.PHONY: build clean clean-build clean-pyc clean-test coverage docs format help lint lint/ruff lint/format lint/ty servedocs test
 .DEFAULT_GOAL := help
 
 define BROWSER_PYSCRIPT
@@ -50,10 +50,10 @@ lint/ruff: ## check style with ruff
 	uv run ruff check datamasque tests
 lint/format: ## check formatting with ruff
 	uv run ruff format --check datamasque tests
-lint/mypy: ## check types with mypy
-	uv run mypy datamasque
+lint/ty: ## check types with ty
+	uv run ty check
 
-lint: lint/ruff lint/format lint/mypy ## check style, formatting, and types
+lint: lint/ruff lint/format lint/ty ## check style, formatting, and types
 
 format: ## autoformat with ruff
 	uv run ruff format datamasque tests

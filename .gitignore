@@ -47,9 +47,6 @@ docs/_build/
 venv/
 ENV/
 
-# mypy
-.mypy_cache/
-
 # IDE settings
 .vscode/
 .idea/

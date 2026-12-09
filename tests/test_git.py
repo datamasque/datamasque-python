@@ -15,7 +15,9 @@ from datamasque.client import (
     DiscoveryConfigType,
     GitFile,
     Ruleset,
+    RulesetId,
     RulesetLibrary,
+    RulesetLibraryId,
     RulesetType,
 )
 from datamasque.client.models.dm_instance import DataMasqueInstanceConfig
@@ -130,7 +132,7 @@ def test_pull_from_git_sends_each_type_s_fields(
 
 def test_push_ruleset_to_git_sends_the_ruleset(client: DataMasqueClient) -> None:
     ruleset = Ruleset(name="customers", project="7-banking", yaml="version: '1.0'", ruleset_type=RulesetType.file)
-    ruleset.id = "a-ruleset-id"
+    ruleset.id = RulesetId("a-ruleset-id")
     with requests_mock.Mocker(case_sensitive=True) as m:
         m.post(f"{BASE_URL}/api/ruleset-git/", status_code=204)
 
@@ -153,7 +155,7 @@ def test_push_and_push_path_leave_a_saved_resource_s_unset_project_to_the_server
         DataMasqueInstanceConfig(base_url=BASE_URL, username="u", password="p", default_project="1-default")
     )
     library = RulesetLibrary(name="emails", yaml="libraries: []")
-    library.id = "a-library-id"
+    library.id = RulesetLibraryId("a-library-id")
     with requests_mock.Mocker(case_sensitive=True) as m:
         m.post(f"{BASE_URL}/api/library-git/", status_code=204)
         m.get(f"{BASE_URL}/api/library-git/push-path/", json={"path": "masking/libraries/Banking/emails"})

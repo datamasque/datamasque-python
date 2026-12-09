@@ -182,7 +182,7 @@ def test_delete_file_if_exists(client, file_type, file_exists):
 def test_delete_file_if_exists_raises_when_id_not_set(client):
     """`delete_file_if_exists` requires a file object that has been persisted on the server."""
     unpersisted_file = SeedFile(
-        id=None,  # type: ignore[arg-type]
+        id=None,
         name="never_uploaded",
         created_date=datetime(2024, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
         modified_date=None,
@@ -271,7 +271,12 @@ def test_upload_file_retries_on_401(config):
                     },
                 ],
             )
-            client.upload_file(SeedFile, "seed.csv", file_content, PROJECT_ID)
+            client.upload_file(
+                SeedFile,
+                "seed.csv",
+                file_content,  # ty: ignore[invalid-argument-type]  # The public type omits supported file-like objects.
+                PROJECT_ID,
+            )
 
             assert m_request.call_count == 2
             first_form = parse_multipart_form(m_request.request_history[0])

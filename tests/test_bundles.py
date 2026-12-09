@@ -127,7 +127,7 @@ def test_export_bundle_rejects_a_ruleset_not_yet_created(client: DataMasqueClien
 @pytest.mark.parametrize("rulesets", [RulesetId("9d641e97-adf7-4f22-9089-afc3711bf222"), Ruleset(name="Customers")])
 def test_export_bundle_rejects_a_single_ruleset(client: DataMasqueClient, rulesets: object) -> None:
     with pytest.raises(TypeError, match="as a sequence"):
-        client.export_bundle(rulesets)  # type: ignore[arg-type]
+        client.export_bundle(rulesets)  # ty: ignore[invalid-argument-type]  # The test passes a non-sequence on purpose.
 
 
 def test_import_bundle_uploads_the_archive_with_default_options(client: DataMasqueClient) -> None:

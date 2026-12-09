@@ -58,14 +58,14 @@ Linting and type-checking
 
     uv run ruff check datamasque tests
     uv run ruff format --check datamasque tests
-    uv run mypy datamasque
+    uv run ty check
 
 ``ruff check`` enforces import order,
 Python style,
 and a set of pydocstyle rules (``D101``, ``D102``, ``D204``, ``D205``, ``D213``)
 that require docstrings on all public classes and methods.
 ``ruff format`` applies the project's formatting style.
-``mypy`` runs in strict mode with ``disallow_untyped_defs``.
+``ty`` checks the project for type errors.
 
 Code style
 ==========
@@ -143,7 +143,7 @@ Pull requests
 
 1. Fork the repository and create a feature branch.
 2. Add tests for any behavioural change.
-3. Run ``uv run pytest``, ``uv run ruff check``, ``uv run ruff format --check``, and ``uv run mypy``
+3. Run ``uv run pytest``, ``uv run ruff check``, ``uv run ruff format --check``, and ``uv run ty check``
    locally before opening the PR.
 4. Keep commits focused; one logical change per commit is easier to review.
 5. Open a PR against ``main`` and describe what the change does and why.

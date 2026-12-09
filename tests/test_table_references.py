@@ -76,7 +76,9 @@ def table_reference() -> TableReference:
 
 def test_name_connection_and_source_are_required_on_the_model() -> None:
     with pytest.raises(ValidationError, match="source"):
-        TableReference(name="customer_identities", project=PROJECT, connection=ConnectionId(CONNECTION_ID_1))
+        TableReference(  # ty: ignore[missing-argument]  # The test verifies runtime validation.
+            name="customer_identities", project=PROJECT, connection=ConnectionId(CONNECTION_ID_1)
+        )
 
 
 def test_options_default_to_the_servers_defaults() -> None:

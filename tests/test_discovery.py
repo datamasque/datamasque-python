@@ -663,7 +663,7 @@ def test_schema_discovery_request_model_dump_includes_set_fields():
 
 def test_discovery_requests_accept_connection_config_objects():
     """All three discovery request models accept a full `ConnectionConfig` and extract its `id`."""
-    connection = DatabaseConnectionConfig(
+    connection = DatabaseConnectionConfig(  # ty: ignore[missing-argument]  # Pydantic resolves the db_type alias.
         project=PROJECT,
         id=ConnectionId("conn-uuid"),
         name="prod_db",
@@ -942,13 +942,19 @@ def test_start_schema_discovery_run_raises_on_non_201(client):
 def test_schema_discovery_request_rejects_discovery_config():
     """The v1 schema-discovery request rejects `discovery_config` and points the user at the from-config method."""
     with pytest.raises(ValidationError, match="start_schema_discovery_run_from_config"):
-        SchemaDiscoveryRequest(connection="conn-1", discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID))
+        SchemaDiscoveryRequest(
+            connection="conn-1",
+            discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID),  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
+        )
 
 
 def test_file_data_discovery_request_rejects_discovery_config():
     """The v1 file-data-discovery request rejects `discovery_config` and points the user at the from-config method."""
     with pytest.raises(ValidationError, match="start_file_data_discovery_run_from_config"):
-        FileDataDiscoveryRequest(connection="conn-1", discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID))
+        FileDataDiscoveryRequest(
+            connection="conn-1",
+            discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID),  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
+        )
 
 
 def test_start_file_data_discovery_run_minimal(client):
@@ -1320,7 +1326,7 @@ def test_schema_discovery_from_config_request_rejects_legacy_fields():
         SchemaDiscoveryFromConfigRequest(
             connection="conn-1",
             discovery_config=DiscoveryConfigId(DISCOVERY_CONFIG_ID),
-            custom_keywords=["foo"],
+            custom_keywords=["foo"],  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
         )
 
 
@@ -1363,7 +1369,9 @@ def test_file_data_discovery_from_config_request_rejects_non_config_fields(extra
 def test_schema_discovery_from_config_request_requires_discovery_config():
     """`discovery_config` must be set explicitly; omitting it is a validation error (it may be None, but not absent)."""
     with pytest.raises(ValidationError, match="discovery_config"):
-        SchemaDiscoveryFromConfigRequest(connection="conn-1")
+        SchemaDiscoveryFromConfigRequest(  # ty: ignore[missing-argument]  # The test verifies runtime validation.
+            connection="conn-1"
+        )
 
 
 def test_schema_discovery_from_config_request_accepts_none_discovery_config():
@@ -1375,7 +1383,9 @@ def test_schema_discovery_from_config_request_accepts_none_discovery_config():
 def test_file_data_discovery_from_config_request_requires_discovery_config():
     """`discovery_config` must be set explicitly; omitting it is a validation error (it may be None, but not absent)."""
     with pytest.raises(ValidationError, match="discovery_config"):
-        FileDataDiscoveryFromConfigRequest(connection="conn-1")
+        FileDataDiscoveryFromConfigRequest(  # ty: ignore[missing-argument]  # The test verifies runtime validation.
+            connection="conn-1"
+        )
 
 
 def test_file_data_discovery_from_config_request_accepts_none_discovery_config():
@@ -1703,7 +1713,9 @@ def test_ruleset_generation_with_rg_config_request_rejects_unsaved_rg_config():
 def test_ruleset_generation_with_rg_config_request_requires_rg_config():
     """`rg_config` must be set explicitly; omitting it is a validation error (it may be None, but not absent)."""
     with pytest.raises(ValidationError, match="rg_config"):
-        RulesetGenerationWithRGConfigRequest(connection="conn-1", selected_columns={"public": {"users": ["email"]}})
+        RulesetGenerationWithRGConfigRequest(  # ty: ignore[missing-argument]  # The test verifies runtime validation.
+            connection="conn-1", selected_columns={"public": {"users": ["email"]}}
+        )
 
 
 def test_ruleset_generation_request_rejects_rg_config():
@@ -1712,7 +1724,7 @@ def test_ruleset_generation_request_rejects_rg_config():
         RulesetGenerationRequest(
             connection="conn-1",
             selected_columns={"public": {"users": ["email"]}},
-            rg_config=RGConfigId(RG_CONFIG_ID),
+            rg_config=RGConfigId(RG_CONFIG_ID),  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
         )
 
 
@@ -1759,7 +1771,7 @@ def test_generate_file_ruleset_with_rg_config_none_sends_null(client):
 def test_file_ruleset_generation_with_rg_config_request_requires_rg_config():
     """`rg_config` must be set explicitly; omitting it is a validation error (it may be None, but not absent)."""
     with pytest.raises(ValidationError, match="rg_config"):
-        FileRulesetGenerationWithRGConfigRequest(
+        FileRulesetGenerationWithRGConfigRequest(  # ty: ignore[missing-argument]  # The test verifies runtime validation.
             connection="conn-1",
             selected_data=[UserSelection(locators=[["a"]], files=["f1.csv"])],
         )
@@ -1771,7 +1783,7 @@ def test_file_ruleset_generation_request_rejects_rg_config():
         FileRulesetGenerationRequest(
             connection="conn-1",
             selected_data=[UserSelection(locators=[["a"]], files=["f1.csv"])],
-            rg_config=RGConfigId(RG_CONFIG_ID),
+            rg_config=RGConfigId(RG_CONFIG_ID),  # ty: ignore[unknown-argument]  # The test verifies extra-field rejection.
         )
 
 
