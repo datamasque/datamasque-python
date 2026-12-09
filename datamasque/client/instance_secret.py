@@ -212,10 +212,4 @@ class InstanceSecretClient(BaseClient):
         return InFlightSyncResult(response.json()["in_flight_sync"])
 
     def _post_link_step(self, path: str, data: dict[str, str]) -> Response:
-        for name, value in data.items():
-            if not value:
-                raise ValueError(f"`{name}` must not be empty.")
-
-        response = self.make_request("POST", path, data=data, require_status_check=False)
-        self._raise_for_error_code(response, InstanceSecretLinkError, InstanceSecretLinkErrorCode, request_data=data)
-        return response
+        return self._post_coded_step(path, data, InstanceSecretLinkError, InstanceSecretLinkErrorCode)

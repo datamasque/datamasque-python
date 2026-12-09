@@ -34,7 +34,7 @@ class LicenseInfo(BaseModel):
     """
     The license in effect on the server.
 
-    Returned by `GET /api/license/` and by `upload_license_file`.
+    Returned by `GET /api/license/`, by `upload_license_file` and by `activate_license`.
 
     Core fields (`uuid`, `name`, `type`, `is_expired`, `uploadable`)
     are always present in the server response.
@@ -98,7 +98,7 @@ class PendingLicense(BaseModel):
 
     To activate it, call `get_license_activation_request`
     and paste its `request_code` into the activation page of the DataMasque Portal.
-    This version of the library cannot submit the response code that the Portal returns.
+    Then pass the response code that the Portal returns to `activate_license`.
     Until the license is activated, `get_current_license_info` returns the previous license.
     `abandon_pending_license` removes the pending license instead.
     """
@@ -122,7 +122,8 @@ class LicenseActivationRequestCode(BaseModel):
     """
     The activation request code for the license that is pending activation.
 
-    Paste `request_code` into the activation page of the DataMasque Portal.
+    Paste `request_code` into the activation page of the DataMasque Portal,
+    then pass the response code that the Portal returns to `activate_license`.
     The server returns the same code until the pending license is abandoned or replaced,
     the platform identity of the DataMasque instance changes,
     or DataMasque restarts.
