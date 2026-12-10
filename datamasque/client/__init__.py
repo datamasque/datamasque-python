@@ -143,9 +143,9 @@ from datamasque.client.models.instance_secret import (
     InFlightSyncResult,
     InstanceSecretLink,
     InstanceSecretLinkKind,
-    InstanceSecretLinkRequest,
+    InstanceSecretLinkRequestCode,
     InstanceSecretLinkRequestVerification,
-    InstanceSecretLinkResponse,
+    InstanceSecretLinkResponseCode,
     InstanceSecretLinkResponseVerification,
 )
 from datamasque.client.models.license import (
@@ -348,9 +348,9 @@ __all__ = [
     "InstanceSecretLinkError",
     "InstanceSecretLinkErrorCode",
     "InstanceSecretLinkKind",
-    "InstanceSecretLinkRequest",
+    "InstanceSecretLinkRequestCode",
     "InstanceSecretLinkRequestVerification",
-    "InstanceSecretLinkResponse",
+    "InstanceSecretLinkResponseCode",
     "InstanceSecretLinkResponseVerification",
     "InvalidDiscoveryConfigError",
     "InvalidLibraryError",
