@@ -20,8 +20,15 @@ History
 * ``delete_project`` no longer fails with a ``KeyError`` on a refusal that has no ``conflicts``;
   it raises ``ProjectDeleteConflictError`` with no conflicts.
 * Added ``in_use``, ``run_in_progress`` and ``license_restricted`` to ``ProjectDeleteConflictReason``.
+* Added ``custom_sql`` to the connection models that can receive custom SQL from a ruleset:
+  ``DatabaseConnectionConfig``, ``MssqlLinkedServerConnectionConfig``, ``SnowflakeConnectionConfig``,
+  ``DatabricksConnectionConfig``, ``CassandraConnectionConfig``, ``SapAseConnectionConfig`` and ``BigQueryConnectionConfig``.
+  It takes a ``CustomSqlMode``: ``deny`` or ``allow``.
+  It is ``None`` when the connection has no value, and an update with ``None`` keeps the value that the server stores.
+  A value that the client does not know is kept as its text.
+  An older server ignores it.
 
-Deleting a project's resources requires server version 3.26.25.
+Deleting a project's resources and ``custom_sql`` require server version 3.26.25.
 
 1.10.1 (2026-12-20)
 -------------------
