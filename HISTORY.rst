@@ -5,6 +5,8 @@ History
 1.12.0 (unreleased)
 -------------------
 
+* Renamed ``InstanceSecretLinkRequest`` to ``InstanceSecretLinkRequestCode``
+  and ``InstanceSecretLinkResponse`` to ``InstanceSecretLinkResponseCode``.
 * ``upload_license_file`` now returns the installed license as a ``LicenseInfo`` instead of ``None``,
   or the new ``PendingLicense`` when the server keeps a license that requires activation pending
   and the previous license keeps masking.
