@@ -155,7 +155,9 @@ class LicenseActivationErrorCode(enum.Enum):
     """Why a step of license activation failed."""
 
     no_pending_license = "no_pending_license"
-    """No valid license is pending activation. Upload a license that requires activation."""
+    """No license is pending activation. Upload a license that requires activation."""
+    invalid_pending_license = "invalid_pending_license"
+    """The license pending activation is invalid; the message says why. Abandon it, then upload a valid license."""
     environment_unreadable = "environment_unreadable"
     """The server cannot read the identity of its platform; the message says why."""
     host_header_too_long = "host_header_too_long"
