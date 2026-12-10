@@ -2,6 +2,19 @@
 History
 =======
 
+1.11.0 (unreleased)
+-------------------
+
+* Added ``custom_sql`` to the connection models that can receive custom SQL from a ruleset:
+  ``DatabaseConnectionConfig``, ``MssqlLinkedServerConnectionConfig``, ``SnowflakeConnectionConfig``,
+  ``DatabricksConnectionConfig``, ``CassandraConnectionConfig``, ``SapAseConnectionConfig`` and ``BigQueryConnectionConfig``.
+  It takes a ``CustomSqlMode``: ``deny`` or ``allow``.
+  It is ``None`` when the connection has no value, and an update with ``None`` keeps the value that the server stores.
+  A value that the client does not know is kept as its text.
+  An older server ignores it.
+
+Requires server version 3.26.24.
+
 1.10.0 (2026-12-17)
 -------------------
 

@@ -15,6 +15,7 @@ from datamasque.client.models.connection import (
     ConnectionConfig,
     ConnectionId,
     CosmosDbConnectionConfig,
+    CustomSqlMode,
     DatabaseConnectionConfig,
     DatabaseType,
     DatabricksConnectionConfig,
@@ -29,6 +30,7 @@ from datamasque.client.models.connection import (
     SalesforceConnectionConfig,
     SapAseConnectionConfig,
     SnowflakeConnectionConfig,
+    SqlConnectionConfig,
     SseConfig,
     SseSelection,
     validate_connection,
@@ -2131,3 +2133,88 @@ def test_connection_config_dispatch_picks_bigquery_subclass():
     assert conn.service_account_key is None
     assert conn.maximum_bytes_billed == 1024
     assert "service_account_key_encrypted" not in conn.model_dump()
+
+
+SQL_CONNECTION_PAYLOADS: dict[str, dict[str, Any]] = {
+    "postgres": {"host": "h", "port": 5432, "database": "d", "user": "u", "schema": "s"},
+    "mssql_linked": {"host": "h", "port": 1433, "database": "d", "user": "u", "schema": "s", "linked_server": "l"},
+    "snowflake": {"database": "d", "user": "u", "snowflake_account_id": "a", "snowflake_warehouse": "w", "schema": "s"},
+    "databricks": {"server_hostname": "h", "http_path": "/p", "catalog": "c", "schema": "s"},
+    "cassandra": {"host": "h", "port": 9042, "database": "d"},
+    "sap_ase": {"host": "h", "port": 5000, "database": "d", "user": "u"},
+    "bigquery": {
+        "project_id": "p",
+        "dataset": "d",
+        "location": "US",
+        "acknowledge_time_travel_recovery": True,
+    },
+}
+
+
+def _sql_connection_payload(db_type: str, **fields: Any) -> dict[str, Any]:
+    """A connection as a server returns it, with `fields` added."""
+    connection = {"id": "1", "name": "orders", "project": PROJECT, "mask_type": "database", "db_type": db_type}
+    return connection | SQL_CONNECTION_PAYLOADS[db_type] | fields
+
+
+def _read_sql_connection(db_type: str, **fields: Any) -> Any:
+    return validate_connection(_sql_connection_payload(db_type, **fields))
+
+
+def _update_body(client: DataMasqueClient, connection: ConnectionConfig) -> dict[str, Any]:
+    """Update the stored `connection`, and return the request body the client sends."""
+    with requests_mock.Mocker() as m:
+        m.get("http://test-server/api/connections/", json=[_sql_connection_payload("postgres")])
+        m.put("http://test-server/api/connections/1/", json={"id": "1"}, status_code=200)
+        client.create_or_update_connection(connection)
+
+    body: dict[str, Any] = m.last_request.json()
+    return body
+
+
+@pytest.mark.parametrize("db_type", SQL_CONNECTION_PAYLOADS)
+def test_custom_sql_is_not_sent_when_the_server_returned_none(client: DataMasqueClient, db_type: str) -> None:
+    """The server keeps its stored value when an update leaves the key out."""
+    connection = _read_sql_connection(db_type)
+
+    assert connection.custom_sql is None
+    assert "custom_sql" not in _update_body(client, connection)
+
+
+@pytest.mark.parametrize("db_type", SQL_CONNECTION_PAYLOADS)
+@pytest.mark.parametrize("value", ["deny", "allow", "a_mode_of_a_newer_server"])
+def test_custom_sql_round_trips(client: DataMasqueClient, db_type: str, value: str) -> None:
+    """A value the client does not know is kept as its text, and is sent back unchanged."""
+    connection = _read_sql_connection(db_type, custom_sql=value)
+
+    assert "custom_sql" in type(connection).model_fields
+    assert connection.custom_sql == value
+    assert _update_body(client, connection)["custom_sql"] == value
+
+
+@pytest.mark.parametrize(
+    "config_type",
+    [
+        DynamoConnectionConfig,
+        MongoConnectionConfig,
+        DocumentDbConnectionConfig,
+        CosmosDbConnectionConfig,
+        SalesforceConnectionConfig,
+        S3ConnectionConfig,
+        AzureConnectionConfig,
+        GcsConnectionConfig,
+        MountedShareConnectionConfig,
+    ],
+)
+def test_connections_that_receive_no_sql_have_no_custom_sql_field(config_type: type[ConnectionConfig]) -> None:
+    assert "custom_sql" not in config_type.model_fields
+
+
+@pytest.mark.parametrize("mode", CustomSqlMode)
+def test_custom_sql_takes_and_returns_a_mode(client: DataMasqueClient, mode: CustomSqlMode) -> None:
+    connection = _read_sql_connection("postgres", custom_sql=mode.value)
+    assert isinstance(connection, SqlConnectionConfig)
+    assert connection.custom_sql is mode
+
+    connection.custom_sql = mode
+    assert _update_body(client, connection)["custom_sql"] == mode.value
