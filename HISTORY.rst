@@ -5,6 +5,8 @@ History
 1.9.0 (unreleased)
 ------------------
 
+* Renamed ``InstanceSecretLinkRequest`` to ``InstanceSecretLinkRequestCode``
+  and ``InstanceSecretLinkResponse`` to ``InstanceSecretLinkResponseCode``.
 * ``SchemaDiscoveryColumn`` now requires ``is_primary_key``, ``is_unique_key`` and ``uk_constraint_names``.
 * ``upload_license_file`` now returns the installed license as a ``LicenseInfo`` instead of ``None``,
   or the new ``PendingLicense`` when the server keeps a license that requires activation pending

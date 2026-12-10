@@ -7,9 +7,9 @@ from datamasque.client.exceptions import InstanceSecretLinkError, InstanceSecret
 from datamasque.client.models.instance_secret import (
     InFlightSyncResult,
     InstanceSecretLink,
-    InstanceSecretLinkRequest,
+    InstanceSecretLinkRequestCode,
     InstanceSecretLinkRequestVerification,
-    InstanceSecretLinkResponse,
+    InstanceSecretLinkResponseCode,
     InstanceSecretLinkResponseVerification,
 )
 
@@ -102,7 +102,7 @@ class InstanceSecretClient(BaseClient):
         response = self.make_request("POST", "/api/instance-secret/rotate/")
         return InFlightSyncResult(response.json()["in_flight_sync"])
 
-    def create_instance_secret_link_request(self) -> InstanceSecretLinkRequest:
+    def create_instance_secret_link_request(self) -> InstanceSecretLinkRequestCode:
         """
         Creates a request code for joining the instance secret of another DataMasque instance.
 
@@ -116,9 +116,9 @@ class InstanceSecretClient(BaseClient):
 
         response = self.make_request("POST", "/api/instance-secret/link/request/", require_status_check=False)
         self._raise_for_error_code(response, InstanceSecretLinkError, InstanceSecretLinkErrorCode)
-        return InstanceSecretLinkRequest.model_validate(response.json())
+        return InstanceSecretLinkRequestCode.model_validate(response.json())
 
-    def get_pending_instance_secret_link_request(self) -> Optional[InstanceSecretLinkRequest]:
+    def get_pending_instance_secret_link_request(self) -> Optional[InstanceSecretLinkRequestCode]:
         """
         Returns the pending request code of this DataMasque instance.
 
@@ -130,7 +130,7 @@ class InstanceSecretClient(BaseClient):
             return None
 
         self._raise_for_status(response)
-        return InstanceSecretLinkRequest.model_validate(response.json())
+        return InstanceSecretLinkRequestCode.model_validate(response.json())
 
     def cancel_instance_secret_link_request(self) -> None:
         """Cancels the pending request code, so that it can no longer be used, or does nothing if there is none."""
@@ -152,7 +152,7 @@ class InstanceSecretClient(BaseClient):
         response = self._post_link_step("/api/instance-secret/link/request/verify/", {"request_code": request_code})
         return InstanceSecretLinkRequestVerification.model_validate(response.json())
 
-    def accept_instance_secret_link_request(self, request_code: str) -> InstanceSecretLinkResponse:
+    def accept_instance_secret_link_request(self, request_code: str) -> InstanceSecretLinkResponseCode:
         """
         Shares the instance secret of this DataMasque instance with the instance that created the request code.
 
@@ -166,7 +166,7 @@ class InstanceSecretClient(BaseClient):
         """
 
         response = self._post_link_step("/api/instance-secret/link/request/accept/", {"request_code": request_code})
-        return InstanceSecretLinkResponse.model_validate(response.json())
+        return InstanceSecretLinkResponseCode.model_validate(response.json())
 
     def verify_instance_secret_link_response(self, response_code: str) -> InstanceSecretLinkResponseVerification:
         """
