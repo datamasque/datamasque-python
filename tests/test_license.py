@@ -270,3 +270,73 @@ def test_get_license_activation_request_raises_api_error_for_a_400_that_is_not_j
 
     assert not isinstance(exc_info.value, LicenseActivationError)
     assert exc_info.value.response.status_code == 400
+
+
+ACTIVATION_RESPONSE_URL = "http://test-server/api/license/activation/response/"
+RESPONSE_CODE = "DMACT1.RES.eyJhY3RpdmF0aW9uX2lkIjoiYTEifQ.9f8e7d6c"
+ACTIVATED_LICENSE_JSON = {**INSTALLED_LICENSE_JSON, "requires_activation": True, "is_activated": True}
+
+
+def test_activate_license_posts_response_code_and_returns_installed_license(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m_request:
+        m_request.post(ACTIVATION_RESPONSE_URL, json=ACTIVATED_LICENSE_JSON, status_code=200)
+        result = client.activate_license(RESPONSE_CODE)
+
+    assert m_request.request_history[0].json() == {"response_code": RESPONSE_CODE}
+    assert isinstance(result, LicenseInfo)
+    assert result.uuid == ACTIVATED_LICENSE_JSON["uuid"]
+    assert result.requires_activation is True
+    assert result.is_activated is True
+
+
+def test_activate_license_refuses_an_empty_response_code(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m_request:
+        with pytest.raises(ValueError, match="`response_code` must not be empty."):
+            client.activate_license("")
+
+    assert m_request.call_count == 0
+
+
+@pytest.mark.parametrize(
+    "error_code",
+    [
+        LicenseActivationErrorCode.no_pending_license,
+        LicenseActivationErrorCode.invalid_pending_license,
+        LicenseActivationErrorCode.wrong_deployment,
+        LicenseActivationErrorCode.bad_signature,
+    ],
+)
+def test_activate_license_raises_license_activation_error_for_an_activation_error(
+    client: DataMasqueClient, error_code: LicenseActivationErrorCode
+) -> None:
+    message = "DataMasque refused the activation response code."
+    response_json = {"code": error_code.value, "message": message}
+    with requests_mock.Mocker() as m_request:
+        m_request.post(ACTIVATION_RESPONSE_URL, json=response_json, status_code=400)
+        with pytest.raises(LicenseActivationError, match=message) as exc_info:
+            client.activate_license(RESPONSE_CODE)
+
+    assert exc_info.value.code is error_code
+    assert exc_info.value.response.json() == response_json
+
+
+@pytest.mark.parametrize(
+    ("status_code", "response_json"),
+    [
+        pytest.param(400, {"code": "from_a_newer_server", "message": "Something new."}, id="unknown-code"),
+        pytest.param(400, {"response_code": ["This field is required."]}, id="validation-error"),
+        pytest.param(403, {"detail": "You do not have permission to perform this action."}, id="forbidden"),
+        pytest.param(404, {"detail": "Not found."}, id="server-predates-activation"),
+    ],
+)
+def test_activate_license_raises_api_error_for_another_failure(
+    client: DataMasqueClient, status_code: int, response_json: Any
+) -> None:
+    with requests_mock.Mocker() as m_request:
+        m_request.post(ACTIVATION_RESPONSE_URL, json=response_json, status_code=status_code)
+        with pytest.raises(DataMasqueApiError) as exc_info:
+            client.activate_license(RESPONSE_CODE)
+
+    assert not isinstance(exc_info.value, LicenseActivationError)
+    assert exc_info.value.response.status_code == status_code
+    assert exc_info.value.response.json() == response_json

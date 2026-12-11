@@ -26,6 +26,14 @@ class LicenseClient(BaseClient):
                 print(f"DataMasque cannot create the code ({error.code.value}): {error}")
             else:
                 print(f"Paste this code into the DataMasque Portal: {activation_request.request_code}")
+                response_code = input("Paste the response code from the DataMasque Portal: ")
+                try:
+                    installed = client.activate_license(response_code)
+                except LicenseActivationError as error:
+                    # Each code on `LicenseActivationErrorCode` says what to do next.
+                    print(f"DataMasque refused the response code ({error.code.value}): {error}")
+                else:
+                    print(f"Activated {installed.name}.")
     """
 
     def upload_license_file(self, license_file: FileOrContent) -> Union[LicenseInfo, PendingLicense]:
@@ -89,8 +97,8 @@ class LicenseClient(BaseClient):
         """
         Returns the activation request code for the license that is pending activation.
 
-        Paste `request_code` into the activation page of the DataMasque Portal.
-        See `PendingLicense` for the rest of the activation.
+        Paste `request_code` into the activation page of the DataMasque Portal,
+        then pass the response code that the Portal returns to `activate_license`.
         The server creates the request the first time, then returns the same one
         until the pending license is abandoned or replaced,
         the platform identity of the DataMasque instance changes,
@@ -107,3 +115,37 @@ class LicenseClient(BaseClient):
         response = self.make_request("GET", "/api/license/activation/request/", require_status_check=False)
         self._raise_for_error_code(response, LicenseActivationError, LicenseActivationErrorCode)
         return LicenseActivationRequestCode.model_validate(response.json())
+
+    def activate_license(self, response_code: str) -> LicenseInfo:
+        """
+        Activates the pending license with the response code from the DataMasque Portal.
+
+        `response_code` is the code that the activation page of the DataMasque Portal returns
+        for the request code from `get_license_activation_request`.
+        The server verifies that the response code was issued for this deployment and this pending license,
+        then installs the pending license in place of the previous one.
+        Returns the installed license, with `is_activated` `True`.
+        Other checks, such as expiry, still apply before it can mask.
+        Requires a client that logs in with an admin user's `username` and `password`.
+
+        Raises:
+            ValueError: `response_code` is empty.
+            LicenseActivationError: the server refuses the response code.
+                The reason is on `.code`:
+                `no_pending_license` when no license is pending activation,
+                including when an earlier call has already activated it, which `get_current_license_info` shows;
+                `invalid_pending_license` when the pending license is invalid, so abandon it and upload a valid one;
+                `wrong_deployment` when the code was issued for another deployment or an earlier request code,
+                so get a new request code and activate it again;
+                `bad_signature` when the code is malformed or altered, so copy it from the Portal again.
+            DataMasqueApiError: the request fails, for example because the client authenticates with an API token.
+        """
+
+        response = self._post_coded_step(
+            "/api/license/activation/response/",
+            {"response_code": response_code},
+            LicenseActivationError,
+            LicenseActivationErrorCode,
+        )
+        logger.info("License activated.")
+        return LicenseInfo.model_validate(response.json())

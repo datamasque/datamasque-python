@@ -340,6 +340,26 @@ class BaseClient:
 
         self._raise_for_status(response, request_data=request_data)
 
+    def _post_coded_step(
+        self,
+        path: str,
+        data: dict[str, str],
+        error_class: Callable[..., DataMasqueApiError],
+        code_enum: Type[enum.Enum],
+    ) -> Response:
+        """
+        POST `data` to `path` and return the response, raising as `_raise_for_error_code` does.
+
+        Raises `ValueError` without sending anything when a value in `data` is empty.
+        """
+        for name, value in data.items():
+            if not value:
+                raise ValueError(f"`{name}` must not be empty.")
+
+        response = self.make_request("POST", path, data=data, require_status_check=False)
+        self._raise_for_error_code(response, error_class, code_enum, request_data=data)
+        return response
+
     def _delete_if_exists(self, path: str, *, params: Optional[dict] = None) -> None:
         response = self.make_request("DELETE", path, params=params, require_status_check=False)
         if response.status_code == 404:
