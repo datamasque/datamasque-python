@@ -76,16 +76,10 @@ class LicenseClient(BaseClient):
         Removes the license that is pending activation.
 
         The license installed before the upload stays in effect.
-        The server answers 204 with no body on success.
-        Otherwise this raises `DataMasqueApiError`, whose `response` holds the status and body:
+        Does nothing when no license is pending.
 
-        - 401 when the server rejects the credentials,
-          after this client has re-authenticated once;
-        - 403 when the caller is not an admin user, or authenticates with an API token,
-          with a `detail` message;
-        - 404 when no license is pending,
-          with the body `{"error": "No license is pending activation."}`,
-          or when the server predates pending licenses.
+        Raises:
+            DataMasqueApiError: the request fails, for example because the client authenticates with an API token.
         """
 
         self.make_request("DELETE", "/api/license/pending/")
