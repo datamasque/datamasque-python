@@ -7,7 +7,11 @@ import pytest
 import requests_mock
 from pydantic import ValidationError
 
-from datamasque.client.exceptions import DataMasqueApiError, InstanceSecretLinkError, InstanceSecretLinkErrorCode
+from datamasque.client.exceptions import (
+    DataMasqueApiError,
+    InstanceSecretLinkError,
+    InstanceSecretLinkErrorCode,
+)
 from datamasque.client.models.instance_secret import InFlightSyncResult, InstanceSecretLink, InstanceSecretLinkKind
 
 REQUEST_FINGERPRINT = "7KQ2-9MXA-3HDP-T0WZ"

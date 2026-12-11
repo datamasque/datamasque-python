@@ -1,3 +1,4 @@
+import enum
 import logging
 import platform
 import sys
@@ -310,6 +311,34 @@ class BaseClient:
             f"API request to {response.request.url} failed with status {response.status_code}",
             response=response,
         )
+
+    def _raise_for_error_code(
+        self,
+        response: Response,
+        error_class: Callable[..., DataMasqueApiError],
+        code_enum: Type[enum.Enum],
+        *,
+        request_data: Optional[dict] = None,
+    ) -> None:
+        """
+        Raise the error for a failed `response`, or do nothing if it succeeded.
+
+        A 400 whose body is `{"code", "message"}`, with a `code` in `code_enum`,
+        raises `error_class(message, code=..., response=response)`.
+        Any other failure raises as `_raise_for_status` does.
+        """
+        if response.status_code == 400:
+            try:
+                error = response.json()
+                code = code_enum(error["code"])
+                message = error["message"]
+            except (ValueError, KeyError, TypeError):
+                # No error code, or one that this version of the client does not know.
+                pass
+            else:
+                raise error_class(message, code=code, response=response)
+
+        self._raise_for_status(response, request_data=request_data)
 
     def _delete_if_exists(self, path: str, *, params: Optional[dict] = None) -> None:
         response = self.make_request("DELETE", path, params=params, require_status_check=False)

@@ -49,7 +49,7 @@ class InstanceSecretLink(BaseModel):
     """The user who initiated the share or adoption."""
 
 
-class InstanceSecretLinkRequest(BaseModel):
+class InstanceSecretLinkRequestCode(BaseModel):
     """A request code that the joining DataMasque instance creates, to be pasted on the sharing instance."""
 
     model_config = ConfigDict(extra="allow")
@@ -75,7 +75,7 @@ class InstanceSecretLinkRequestVerification(BaseModel):
     """The version of DataMasque that created the request code. Will always be non-empty for production builds."""
 
 
-class InstanceSecretLinkResponse(BaseModel):
+class InstanceSecretLinkResponseCode(BaseModel):
     """A response code that the sharing DataMasque instance creates, to be pasted on the joining instance."""
 
     model_config = ConfigDict(extra="allow")

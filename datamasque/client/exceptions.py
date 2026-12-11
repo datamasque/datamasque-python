@@ -151,6 +151,36 @@ class InstanceSecretLinkError(DataMasqueApiError):
         self.code = code
 
 
+class LicenseActivationErrorCode(enum.Enum):
+    """Why a step of license activation failed."""
+
+    no_pending_license = "no_pending_license"
+    """No license is pending activation. Upload a license that requires activation."""
+    invalid_pending_license = "invalid_pending_license"
+    """The license pending activation is invalid; the message says why. Abandon it, then upload a valid license."""
+    environment_unreadable = "environment_unreadable"
+    """The server cannot read the identity of its platform; the message says why."""
+    host_header_too_long = "host_header_too_long"
+    """
+    The hostname used to access DataMasque is longer than 253 characters, the longest that DNS allows.
+
+    For this client, that is the host in its base URL.
+    Connect through a hostname of at most 253 characters, then try again.
+    """
+
+
+class LicenseActivationError(DataMasqueApiError):
+    """
+    Raised when a step of license activation fails, for example because no license is pending activation.
+
+    The reason is on the `.code` attribute, and the message says what to do next.
+    """
+
+    def __init__(self, message: str, *, code: LicenseActivationErrorCode, response: Response) -> None:
+        super().__init__(message, response=response)
+        self.code = code
+
+
 class DataMasqueTransportError(DataMasqueException):
     """
     Raised when a request to the DataMasque server fails before any response is received.
