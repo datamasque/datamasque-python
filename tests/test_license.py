@@ -145,7 +145,7 @@ def test_abandon_pending_license_sends_delete(client: DataMasqueClient) -> None:
         # The client re-authenticates once on a 401, so this case sees the retry rejected too.
         pytest.param(401, {"detail": "Authentication credentials were not provided."}, id="unauthenticated"),
         pytest.param(403, {"detail": "You do not have permission to perform this action."}, id="forbidden"),
-        pytest.param(404, {"error": "No license is pending activation."}, id="none-pending"),
+        pytest.param(404, {"detail": "Not found."}, id="server-predates"),
     ],
 )
 def test_abandon_pending_license_raises_api_error_with_server_response(
