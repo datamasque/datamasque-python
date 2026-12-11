@@ -224,6 +224,7 @@ from datamasque.client.models.safe_data_preview import (
     UnsupportedPreview,
     UnsupportedStatistics,
 )
+from datamasque.client.models.settings import SmtpSettings, SmtpSettingsUpdateRequest
 from datamasque.client.models.status import (
     AsyncRulesetGenerationTaskStatus,
     MaskingRunStatus,
@@ -434,6 +435,8 @@ __all__ = [
     "SelectedColumns",
     "SelectedData",
     "SelectedFileData",
+    "SmtpSettings",
+    "SmtpSettingsUpdateRequest",
     "SnowflakeConnectionConfig",
     "SnowflakeKeyFile",
     "SseConfig",
