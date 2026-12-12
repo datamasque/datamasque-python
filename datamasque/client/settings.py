@@ -35,7 +35,7 @@ class SettingsClient(BaseClient):
         Updates the SMTP settings set in `request` and leaves the others unchanged.
 
         Sending `email_tls_ssl` as `""` also clears the username and password.
-        A port set to `None` is sent as `null`, which blanks the port.
+        A port set to `None` is sent as `null`, which resets the port to the server default, 25.
         """
 
         data = request.model_dump(mode="json", by_alias=True, exclude_none=True)
