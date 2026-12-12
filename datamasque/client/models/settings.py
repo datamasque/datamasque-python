@@ -29,6 +29,7 @@ class SmtpSettingsUpdateRequest(BaseModel):
     Request body for an SMTP update through `PATCH /api/settings/`.
 
     A field left as `None` is not sent, so the server keeps its current value.
+    The one exception is `email_port`: set to `None`, it is sent as `null`, which blanks the port.
     When `email_tls_ssl` is sent as `""`, the server also clears the username and password.
     """
 

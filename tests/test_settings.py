@@ -140,3 +140,30 @@ def test_update_smtp_settings_sends_only_the_fields_set(client):
         client.update_smtp_settings(SmtpSettingsUpdateRequest(email_host="", email_port=1025))
 
     assert m.last_request.json() == {"EMAIL_HOST": "", "EMAIL_PORT": 1025}
+
+
+def test_update_smtp_settings_omits_a_port_left_unset(client):
+    with requests_mock.Mocker() as m:
+        m.patch("http://test-server/api/settings/", status_code=200)
+        client.update_smtp_settings(SmtpSettingsUpdateRequest(email_host=""))
+
+    assert m.last_request.json() == {"EMAIL_HOST": ""}
+
+
+def test_update_smtp_settings_sends_a_port_set_to_none_as_null(client):
+    with requests_mock.Mocker() as m:
+        m.patch("http://test-server/api/settings/", status_code=200)
+        client.update_smtp_settings(SmtpSettingsUpdateRequest(email_host="", email_port=None))
+
+    assert m.last_request.json() == {"EMAIL_HOST": "", "EMAIL_PORT": None}
+
+
+def test_update_smtp_settings_sends_a_port_assigned_none_as_null(client):
+    request = SmtpSettingsUpdateRequest()
+    request.email_port = None
+
+    with requests_mock.Mocker() as m:
+        m.patch("http://test-server/api/settings/", status_code=200)
+        client.update_smtp_settings(request)
+
+    assert m.last_request.json() == {"EMAIL_PORT": None}

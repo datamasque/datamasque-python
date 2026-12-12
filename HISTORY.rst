@@ -7,7 +7,9 @@ History
 
 * ``SchemaDiscoveryColumn`` now requires ``is_primary_key``, ``is_unique_key`` and ``uk_constraint_names``.
 * Added ``get_smtp_settings`` and ``update_smtp_settings``, with ``SmtpSettings`` and ``SmtpSettingsUpdateRequest``.
-  An update sends only the fields it sets, so the server keeps the others, including the password.
+  An update sends only the fields it sets, so the server keeps the others, including the password,
+  except that sending ``email_tls_ssl`` as ``""`` also clears the username and password.
+  A port set to ``None`` is sent as ``null``, which blanks the port.
 
 Requires server version 3.26.23.
 
