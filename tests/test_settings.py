@@ -1,4 +1,4 @@
-"""Tests for `SettingsClient` (admin install bootstrap, application logs, locality)."""
+"""Tests for `SettingsClient` (admin install bootstrap, application logs, locality, SMTP)."""
 
 import pytest
 import requests_mock
@@ -6,6 +6,7 @@ import requests_mock
 from datamasque.client import DataMasqueClient
 from datamasque.client.exceptions import DataMasqueApiError, DataMasqueUserError
 from datamasque.client.models.dm_instance import DataMasqueInstanceConfig
+from datamasque.client.models.settings import SmtpSettings, SmtpSettingsUpdateRequest
 from tests.helpers import fake
 
 
@@ -105,3 +106,64 @@ def test_set_locality_sends_patch(client):
         client.set_locality("en_GB")
 
     assert m.last_request.json() == {"locality": "en_GB"}
+
+
+def test_get_smtp_settings_reads_the_smtp_fields(client):
+    with requests_mock.Mocker() as m:
+        m.get(
+            "http://test-server/api/settings/",
+            json={
+                "SENDER": "dm@example.com",
+                "EMAIL_HOST": "smtp.example.com",
+                "EMAIL_PORT": 587,
+                "EMAIL_HOST_USER": "mailer",
+                "EMAIL_TLS_SSL": "TLS",
+                "has_password": True,
+                "locality": "en_GB",
+            },
+        )
+        smtp_settings = client.get_smtp_settings()
+
+    assert smtp_settings == SmtpSettings(
+        sender="dm@example.com",
+        email_host="smtp.example.com",
+        email_port=587,
+        email_host_user="mailer",
+        email_tls_ssl="TLS",
+        has_password=True,
+    )
+
+
+def test_update_smtp_settings_sends_only_the_fields_set(client):
+    with requests_mock.Mocker() as m:
+        m.patch("http://test-server/api/settings/", status_code=200)
+        client.update_smtp_settings(SmtpSettingsUpdateRequest(email_host="", email_port=1025))
+
+    assert m.last_request.json() == {"EMAIL_HOST": "", "EMAIL_PORT": 1025}
+
+
+def test_update_smtp_settings_omits_a_port_left_unset(client):
+    with requests_mock.Mocker() as m:
+        m.patch("http://test-server/api/settings/", status_code=200)
+        client.update_smtp_settings(SmtpSettingsUpdateRequest(email_host=""))
+
+    assert m.last_request.json() == {"EMAIL_HOST": ""}
+
+
+def test_update_smtp_settings_sends_a_port_set_to_none_as_null(client):
+    with requests_mock.Mocker() as m:
+        m.patch("http://test-server/api/settings/", status_code=200)
+        client.update_smtp_settings(SmtpSettingsUpdateRequest(email_host="", email_port=None))
+
+    assert m.last_request.json() == {"EMAIL_HOST": "", "EMAIL_PORT": None}
+
+
+def test_update_smtp_settings_sends_a_port_assigned_none_as_null(client):
+    request = SmtpSettingsUpdateRequest()
+    request.email_port = None
+
+    with requests_mock.Mocker() as m:
+        m.patch("http://test-server/api/settings/", status_code=200)
+        client.update_smtp_settings(request)
+
+    assert m.last_request.json() == {"EMAIL_PORT": None}

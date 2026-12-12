@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 
 from datamasque.client.base import BaseClient
 from datamasque.client.exceptions import DataMasqueUserError
+from datamasque.client.models.settings import SmtpSettings, SmtpSettingsUpdateRequest
 
 
 class SettingsClient(BaseClient):
@@ -22,6 +23,25 @@ class SettingsClient(BaseClient):
         """Sets the server-wide locality used for ruleset generation and Jinja2 interpolation of ruleset YAML."""
 
         self.make_request("PATCH", path="api/settings/", data={"locality": locality})
+
+    def get_smtp_settings(self) -> SmtpSettings:
+        """Returns the SMTP settings DataMasque sends email with."""
+
+        response = self.make_request("GET", path="/api/settings/")
+        return SmtpSettings.model_validate(response.json())
+
+    def update_smtp_settings(self, request: SmtpSettingsUpdateRequest) -> None:
+        """
+        Updates the SMTP settings set in `request` and leaves the others unchanged.
+
+        Sending `email_tls_ssl` as `""` also clears the username and password.
+        A port set to `None` is sent as `null`, which resets the port to the server default, 25.
+        """
+
+        data = request.model_dump(mode="json", by_alias=True, exclude_none=True)
+        if "email_port" in request.model_fields_set and request.email_port is None:
+            data["EMAIL_PORT"] = None
+        self.make_request("PATCH", path="/api/settings/", data=data)
 
     def admin_install(
         self,
