@@ -2,6 +2,7 @@
 
 import pytest
 import requests_mock
+from pydantic import ValidationError
 
 from datamasque.client import DataMasqueClient
 from datamasque.client.exceptions import DataMasqueApiError, DataMasqueUserError
@@ -167,3 +168,33 @@ def test_update_smtp_settings_sends_a_port_assigned_none_as_null(client):
         client.update_smtp_settings(request)
 
     assert m.last_request.json() == {"EMAIL_PORT": None}
+
+
+def test_smtp_update_request_refuses_an_unknown_tls_ssl_mode():
+    with pytest.raises(ValidationError, match="'SSL' or 'TLS'"):
+        SmtpSettingsUpdateRequest(email_tls_ssl="tls")  # ty: ignore[invalid-argument-type]  # The test verifies runtime validation.
+
+
+def test_smtp_update_request_refuses_an_unknown_tls_ssl_mode_assigned_later():
+    request = SmtpSettingsUpdateRequest()
+
+    with pytest.raises(ValidationError, match="'SSL' or 'TLS'"):
+        request.email_tls_ssl = "tls"  # ty: ignore[invalid-assignment]  # The test verifies runtime validation.
+
+
+def test_smtp_update_request_repr_hides_the_password():
+    password = fake.password()
+
+    request_repr = repr(SmtpSettingsUpdateRequest(email_host_password=password))
+
+    assert password not in request_repr
+    assert "email_host_password" not in request_repr
+
+
+@pytest.mark.parametrize("tls_ssl", ["", "SSL", "TLS"])
+def test_update_smtp_settings_sends_an_allowed_tls_ssl_mode(client, tls_ssl):
+    with requests_mock.Mocker() as m:
+        m.patch("http://test-server/api/settings/", status_code=200)
+        client.update_smtp_settings(SmtpSettingsUpdateRequest(email_tls_ssl=tls_ssl))
+
+    assert m.last_request.json() == {"EMAIL_TLS_SSL": tls_ssl}

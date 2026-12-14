@@ -1,6 +1,6 @@
 """Typed shapes for the SMTP settings in `GET` and `PATCH /api/settings/`."""
 
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -33,11 +33,11 @@ class SmtpSettingsUpdateRequest(BaseModel):
     When `email_tls_ssl` is sent as `""`, the server also clears the username and password.
     """
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(extra="forbid", populate_by_name=True, validate_assignment=True)
 
     sender: Optional[str] = Field(default=None, serialization_alias="SENDER")
     email_host: Optional[str] = Field(default=None, serialization_alias="EMAIL_HOST")
     email_port: Optional[int] = Field(default=None, serialization_alias="EMAIL_PORT")
     email_host_user: Optional[str] = Field(default=None, serialization_alias="EMAIL_HOST_USER")
-    email_host_password: Optional[str] = Field(default=None, serialization_alias="EMAIL_HOST_PASSWORD")
-    email_tls_ssl: Optional[str] = Field(default=None, serialization_alias="EMAIL_TLS_SSL")
+    email_host_password: Optional[str] = Field(default=None, repr=False, serialization_alias="EMAIL_HOST_PASSWORD")
+    email_tls_ssl: Optional[Literal["", "SSL", "TLS"]] = Field(default=None, serialization_alias="EMAIL_TLS_SSL")
