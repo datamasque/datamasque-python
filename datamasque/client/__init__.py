@@ -66,6 +66,15 @@ from datamasque.client.models.connection import (
     SseConfig,
     SseSelection,
 )
+from datamasque.client.models.coverage import (
+    CoverageColumn,
+    CoverageColumnName,
+    CoveragePreview,
+    CoverageReasonCode,
+    CoverageWarning,
+    CoverageWarningCode,
+    MaskLevel,
+)
 from datamasque.client.models.data_selection import (
     HashColumnsTableConfig,
     JsonPath,
@@ -278,6 +287,12 @@ __all__ = [
     "ConnectionId",
     "ConnectionResource",
     "ConstraintColumns",
+    "CoverageColumn",
+    "CoverageColumnName",
+    "CoveragePreview",
+    "CoverageReasonCode",
+    "CoverageWarning",
+    "CoverageWarningCode",
     "DataMasqueApiError",
     "DataMasqueClient",
     "DataMasqueException",
@@ -356,6 +371,7 @@ __all__ = [
     "LicenseInfo",
     "LicenseLock",
     "Locator",
+    "MaskLevel",
     "MaskType",
     "MaskedFormEntry",
     "MaskingRunOptions",
