@@ -55,7 +55,7 @@ COVERAGE_PREVIEW = {
             "table": "orders",
             "column": "notes",
             "level": "unmasked",
-            "reasons": ["failed_to_determine_result"],
+            "reasons": ["ambiguous_schema"],
         },
         {
             "schema": "public",
@@ -110,7 +110,7 @@ def test_coverage_preview_of_a_discovery_run(client: DataMasqueClient, ruleset: 
             [CoverageReasonCode.kept_format, CoverageReasonCode.kept_length],
         ),
         ("public", "customers", "email", MaskLevel.unmasked, [CoverageReasonCode.not_covered_by_ruleset]),
-        (None, "orders", "notes", MaskLevel.unmasked, [CoverageReasonCode.failed_to_determine_result]),
+        (None, "orders", "notes", MaskLevel.unmasked, [CoverageReasonCode.ambiguous_schema]),
         ("public", "customers", "middle_name", MaskLevel.masked, []),
     ]
     assert [(name.schema_name, name.table, name.column) for name in preview.not_in_discovery_report] == [

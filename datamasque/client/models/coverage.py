@@ -65,11 +65,8 @@ class CoverageReasonCode(Enum):
     """The ruleset does not mask this column."""
     copied_unmasked_column = "copied_unmasked_column"
     """The masked value is the value of a different column that is not masked when the rule reads it."""
-    failed_to_determine_result = "failed_to_determine_result"
-    """
-    The table could not be identified in the database, for example because it does not exist,
-    or exists in more than one schema and is specified in the ruleset without a schema.
-    """
+    ambiguous_schema = "ambiguous_schema"
+    """More than one schema has the table, and the ruleset does not say which schema to use."""
     unimplemented = "unimplemented"
     """The Coverage Report does not yet support this mask or ruleset feature."""
 
@@ -82,6 +79,12 @@ class CoverageWarningCode(Enum):
     The ruleset masks columns that the discovery run did not find.
     Run schema discovery again, or check that no other column is unmasked.
     """
+    tables_not_found = "tables_not_found"
+    """
+    The ruleset masks tables that do not exist in the database.
+    Check the tables have the correct names and schemas, and that the names are quoted appropriately.
+    The ruleset may create these tables with `run_sql` or `build_temp_table`.
+    """
 
 
 class CoverageColumnName(BaseModel):
@@ -91,8 +94,8 @@ class CoverageColumnName(BaseModel):
 
     schema_name: Optional[str] = Field(alias="schema")  # "schema" is a reserved word in Pydantic
     """
-    `None` when no schema has the table, or more than one does.
-    `table` and `column` are then written the way the ruleset writes them.
+    The schema, or `None` if the ruleset does not specify the schema
+    and it could not be uniquely determined from the database.
     """
     table: str
     column: str
@@ -114,7 +117,9 @@ class CoverageWarning(BaseModel):
     paths: list[str]
     """
     Where the warning applies.
-    For `CoverageWarningCode.columns_not_in_discovery_report`, each column is listed as `schema.table.column`.
+    For `CoverageWarningCode.columns_not_in_discovery_report`, each column is listed as `schema.table.column`,
+    or `table.column` when its `schema_name` is `None`.
+    For `CoverageWarningCode.tables_not_found`, each table is listed verbatim from the ruleset.
     """
 
 
