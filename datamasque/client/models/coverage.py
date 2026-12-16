@@ -87,7 +87,7 @@ class CoverageWarningCode(Enum):
 class CoverageColumnName(BaseModel):
     """The name of a column in a Coverage Report."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     schema_name: Optional[str] = Field(alias="schema")  # "schema" is a reserved word in Pydantic
     """

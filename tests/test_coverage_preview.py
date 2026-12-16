@@ -9,6 +9,7 @@ import requests_mock
 from datamasque.client import (
     ConnectionConfig,
     ConnectionId,
+    CoveragePreview,
     CoverageReasonCode,
     CoverageWarningCode,
     DataMasqueApiError,
@@ -118,6 +119,13 @@ def test_coverage_preview_of_a_discovery_run(client: DataMasqueClient, ruleset: 
     assert [(warning.code, warning.paths) for warning in preview.warnings] == [
         (CoverageWarningCode.columns_not_in_discovery_report, ["public.customers.middle_name"])
     ]
+
+
+def test_saved_coverage_preview_loads_again() -> None:
+    """A preview saved as JSON with its Python field names loads as the same preview."""
+    preview = CoveragePreview.model_validate(COVERAGE_PREVIEW)
+
+    assert CoveragePreview.model_validate_json(preview.model_dump_json()) == preview
 
 
 @pytest.mark.parametrize("connection", [CONNECTION_ID, _saved_connection()], ids=["connection_id", "connection"])
