@@ -2,8 +2,9 @@ import logging
 import zipfile
 from io import BufferedIOBase, BytesIO, TextIOBase
 from pathlib import Path
-from typing import Iterator, Optional, Union
+from typing import Iterator, Optional, Union, overload
 
+from pydantic import BaseModel, ConfigDict
 from requests import Response
 
 from datamasque.client.base import BaseClient, UploadFile
@@ -15,7 +16,8 @@ from datamasque.client.exceptions import (
     InvalidDiscoveryConfigError,
     RGConfigNotFoundError,
 )
-from datamasque.client.models.connection import ConnectionId
+from datamasque.client.models.connection import ConnectionConfig, ConnectionId, unwrap_connection_id
+from datamasque.client.models.coverage import CoveragePreview
 from datamasque.client.models.data_selection import (
     SelectedColumns,
     SelectedData,
@@ -35,11 +37,19 @@ from datamasque.client.models.discovery import (
     SchemaDiscoveryResult,
 )
 from datamasque.client.models.rg_config import RGConfig, RGConfigId, unwrap_rg_config_id
-from datamasque.client.models.ruleset import Ruleset
+from datamasque.client.models.ruleset import Ruleset, RulesetId, unwrap_ruleset_id
 from datamasque.client.models.runs import RunId
 from datamasque.client.models.status import AsyncRulesetGenerationTaskStatus
 
 logger = logging.getLogger(__name__)
+
+
+class _LastDiscoveryRun(BaseModel):
+    """The response of the last discovery run endpoint."""
+
+    model_config = ConfigDict(extra="allow")
+
+    last_discovery_run_id: Optional[RunId]
 
 
 class DiscoveryClient(BaseClient):
@@ -658,3 +668,68 @@ class DiscoveryClient(BaseClient):
 
             with zip_file.open(names[0]) as snapshot_file:
                 return snapshot_file.read().decode("utf-8")
+
+    def get_last_discovery_run_id(self, connection_id: ConnectionId) -> Optional[RunId]:
+        """
+        Returns the ID of a connection's newest finished discovery run, with or without warnings.
+
+        This is a schema discovery run for a database connection, or a file data discovery run for a file connection.
+        Returns `None` when no such run on the connection has finished.
+        """
+
+        response = self.make_request("GET", f"/api/connections/{connection_id}/last-discovery-run-id/")
+        return _LastDiscoveryRun.model_validate(response.json()).last_discovery_run_id
+
+    @overload
+    def get_coverage_preview(
+        self, ruleset: Union[Ruleset, RulesetId], *, connection: Union[ConnectionConfig, ConnectionId]
+    ) -> CoveragePreview: ...
+
+    @overload
+    def get_coverage_preview(
+        self, ruleset: Union[Ruleset, RulesetId], *, discovery_run_id: RunId
+    ) -> CoveragePreview: ...
+
+    def get_coverage_preview(
+        self,
+        ruleset: Union[Ruleset, RulesetId],
+        *,
+        connection: Optional[Union[ConnectionConfig, ConnectionId]] = None,
+        discovery_run_id: Optional[RunId] = None,
+    ) -> CoveragePreview:
+        """
+        Returns how a database ruleset masks each column that a schema discovery run found.
+
+        Pass either `connection`, to use the newest finished schema discovery run of that database connection,
+        or `discovery_run_id`, to use a specific run.
+        The `discovery_run` of the result is the run that was used.
+
+        The server connects to the run's database, and writes nothing to it.
+        The ruleset must be valid, so wait for the server to validate a new or changed ruleset first.
+
+        Raises:
+            ValueError: both or neither of `connection` and `discovery_run_id` are given,
+                or `ruleset` or `connection` has not been created on the server.
+            DataMasqueException: `connection` has no finished schema discovery run.
+            DataMasqueApiError: the server rejects the request,
+                for example with a 403 when the client authenticates with a long-lived API token.
+        """
+
+        if (connection is None) == (discovery_run_id is None):
+            raise ValueError("Pass either `connection` or `discovery_run_id`, but not both.")
+
+        ruleset_id = unwrap_ruleset_id(ruleset)
+        if connection is not None:
+            discovery_run_id = self.get_last_discovery_run_id(unwrap_connection_id(connection))
+            if discovery_run_id is None:
+                connection_name = connection.name if isinstance(connection, ConnectionConfig) else connection
+                raise DataMasqueException(
+                    f'Connection "{connection_name}" has no finished schema discovery run. Run schema discovery first.'
+                )
+
+        response = self.make_request(
+            "GET",
+            f"/api/rulesets/{ruleset_id}/coverage-preview/",
+            params={"discovery_run": discovery_run_id},
+        )
+        return CoveragePreview.model_validate(response.json())
