@@ -95,8 +95,12 @@ class PendingLicense(BaseModel):
 
     The server keeps the previous license in effect while this one is pending,
     and the pending license grants nothing until it is activated.
-    This library cannot activate a license;
-    `abandon_pending_license` removes the pending license.
+
+    To activate it, call `get_license_activation_request`
+    and paste its `request_code` into the activation page of the DataMasque Portal.
+    This version of the library cannot submit the response code that the Portal returns.
+    Until the license is activated, `get_current_license_info` returns the previous license.
+    `abandon_pending_license` removes the pending license instead.
     """
 
     model_config = ConfigDict(extra="allow")
@@ -112,3 +116,30 @@ class PendingLicense(BaseModel):
     start_date: date
     expiry_date: Optional[date] = None
     """`None` when the license does not expire."""
+
+
+class LicenseActivationRequestCode(BaseModel):
+    """
+    The activation request code for the license that is pending activation.
+
+    Paste `request_code` into the activation page of the DataMasque Portal.
+    The server returns the same code until the pending license is abandoned or replaced,
+    the platform identity of the DataMasque instance changes,
+    or DataMasque restarts.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    request_code: str
+    """The code to paste into the activation page of the DataMasque Portal, starting with `DMACT1.REQ.`."""
+    environment_fingerprint: Optional[str]
+    """
+    The identity of the platform the DataMasque instance runs on, such as `ec2:i-0123456789abcdef0`.
+    `None` on a platform with no identity that DataMasque supports,
+    such as a virtual machine or Docker host outside of a cloud platform.
+    """
+    created_at: datetime
+    """
+    When the server created this request.
+    It changes only when the server creates a new request, as described above.
+    """
