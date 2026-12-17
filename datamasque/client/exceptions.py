@@ -159,7 +159,14 @@ class LicenseActivationErrorCode(enum.Enum):
     """Why a step of license activation failed."""
 
     no_pending_license = "no_pending_license"
-    """No license is pending activation. Upload a license that requires activation."""
+    """
+    No license is pending activation. Upload a license that requires activation.
+
+    From `activate_license`, this can also mean that an earlier call has already activated the license.
+    Compare the `uuid` from `get_current_license_info` with the `uuid` of the `PendingLicense`
+    that `upload_license_file` returned.
+    If they match and `is_activated` is `True`, the license is already activated.
+    """
     invalid_pending_license = "invalid_pending_license"
     """The license pending activation is invalid; the message says why. Abandon it, then upload a valid license."""
     environment_unreadable = "environment_unreadable"
@@ -170,6 +177,38 @@ class LicenseActivationErrorCode(enum.Enum):
 
     For this client, that is the host in its base URL.
     Connect through a hostname of at most 253 characters, then try again.
+    """
+    malformed_code = "malformed_code"
+    """
+    The code is not a valid activation response code.
+    Copy the whole response code from the DataMasque Portal, then try again.
+    """
+    newer_activation_format = "newer_activation_format"
+    """The response code was created for a newer version of DataMasque. Upgrade DataMasque, then try again."""
+    wrong_code_kind = "wrong_code_kind"
+    """
+    The code is an activation request code.
+    Pass the response code that the DataMasque Portal returns for it instead.
+    """
+    wrong_deployment = "wrong_deployment"
+    """
+    The response code was issued for another deployment,
+    or for a request code that this deployment has since replaced,
+    for example because the pending license was replaced or DataMasque restarted.
+    Get a new request code with `get_license_activation_request`, activate it in the DataMasque Portal,
+    then try again with the new response code.
+    Activating again from the same deployment uses no further purchased deployment.
+    """
+    bad_signature = "bad_signature"
+    """
+    The response code was not signed for the pending license,
+    for example because it was altered after the DataMasque Portal issued it.
+    Copy the whole response code from the DataMasque Portal again, then try again.
+    """
+    usage_data_corrupted = "usage_data_corrupted"
+    """
+    The usage data of the license that the pending license replaces is corrupted.
+    Contact support@datamasque.com.
     """
 
 
