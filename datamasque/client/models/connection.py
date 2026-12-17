@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Callable, Literal, NewType, Optional
+from typing import Any, Callable, Literal, NewType, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
@@ -55,6 +55,13 @@ class DatabaseType(Enum):
     sap_ase = "sap_ase"
     salesforce = "salesforce"
     bigquery = "bigquery"
+
+
+class CustomSqlMode(str, Enum):
+    """Whether rulesets can run custom SQL on a connection."""
+
+    deny = "deny"
+    allow = "allow"
 
 
 class SseSelection(Enum):
@@ -139,6 +146,21 @@ class ConnectionConfig(BaseModel):
     # Whether deleting the connection is currently blocked. Not always equal to `target_frozen`:
     # deletion stays allowed while over the connection cap, so a downgrade can be recovered from.
     deletion_frozen: bool = Field(default=False, exclude=True)
+
+
+class SqlConnectionConfig(ConnectionConfig):
+    """Abstract base for the connections that can receive custom SQL from a ruleset."""
+
+    custom_sql: Optional[Union[CustomSqlMode, str]] = Field(default=None, union_mode="left_to_right")
+    """
+    Whether rulesets can run custom SQL on this connection.
+    `None` means that the connection has no value, which allows custom SQL.
+    An update with `None` keeps the value that the server stores.
+    A value that this version of the client does not know is its text.
+
+    Requires server version 3.26.24.
+    An older server ignores it, and runs custom SQL.
+    """
 
 
 class DynamoConnectionConfig(ConnectionConfig):
@@ -297,7 +319,7 @@ _SNOWFLAKE_EXTERNAL_STAGE_KEYS = (
 )
 
 
-class SnowflakeConnectionConfig(ConnectionConfig):
+class SnowflakeConnectionConfig(SqlConnectionConfig):
     """
     Connection configuration for a Snowflake database.
 
@@ -367,7 +389,7 @@ _AWS_TAGGABLE_DATABASE_TYPES = frozenset(
 )
 
 
-class DatabaseConnectionConfig(ConnectionConfig):
+class DatabaseConnectionConfig(SqlConnectionConfig):
     """
     Connection configuration for a SQL database.
 
@@ -560,7 +582,7 @@ class MountedShareConnectionConfig(FileConnectionConfig):
     type: Literal["mounted_share_connection"] = "mounted_share_connection"
 
 
-class DatabricksConnectionConfig(ConnectionConfig):
+class DatabricksConnectionConfig(SqlConnectionConfig):
     """Connection configuration for a Databricks SQL Warehouse."""
 
     server_hostname: str
@@ -586,7 +608,7 @@ class DatabricksConnectionConfig(ConnectionConfig):
         return data
 
 
-class CassandraConnectionConfig(ConnectionConfig):
+class CassandraConnectionConfig(SqlConnectionConfig):
     """
     Connection configuration for an Apache Cassandra keyspace.
 
@@ -633,7 +655,7 @@ class CassandraConnectionConfig(ConnectionConfig):
         return data
 
 
-class SapAseConnectionConfig(ConnectionConfig):
+class SapAseConnectionConfig(SqlConnectionConfig):
     """
     Connection configuration for an SAP ASE (Sybase) database.
 
@@ -725,7 +747,7 @@ class SalesforceConnectionConfig(ConnectionConfig):
         return data
 
 
-class BigQueryConnectionConfig(ConnectionConfig):
+class BigQueryConnectionConfig(SqlConnectionConfig):
     """
     Connection configuration for a BigQuery dataset, reached with a service account key.
 
