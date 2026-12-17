@@ -77,13 +77,13 @@ class CoverageWarningCode(Enum):
     columns_not_in_discovery_report = "columns_not_in_discovery_report"
     """
     The ruleset masks columns that the discovery run did not find.
-    Run schema discovery again, or check that no other column is unmasked.
+    Each path is `schema.table.column`.
     """
     tables_not_found = "tables_not_found"
     """
-    The ruleset masks tables that do not exist in the database.
-    Check the tables have the correct names and schemas, and that the names are quoted appropriately.
-    The ruleset may create these tables with `run_sql` or `build_temp_table`.
+    The ruleset names tables that could not be found using this connection.
+    The ruleset may create them itself.
+    Each path is a table name, as written in the ruleset.
     """
 
 
@@ -115,12 +115,7 @@ class CoverageWarning(BaseModel):
 
     code: CoverageWarningCode
     paths: list[str]
-    """
-    Where the warning applies.
-    For `CoverageWarningCode.columns_not_in_discovery_report`, each column is listed as `schema.table.column`,
-    or `table.column` when its `schema_name` is `None`.
-    For `CoverageWarningCode.tables_not_found`, each table is listed verbatim from the ruleset.
-    """
+    """The tables or columns to which the warning applies, in the format that the warning's `code` describes."""
 
 
 class CoveragePreview(BaseModel):
