@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import Enum
 from typing import NewType, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from datamasque.client.models.resource_type import RESOURCE_TYPE_NAME_VALUES, ResourceTypeName
 
@@ -105,7 +105,12 @@ class ProjectUpdateRequest(BaseModel):
 
 
 class ProjectDeleteConflictReason(str, Enum):
-    """Why a project's resources cannot move to the destination project when the project is deleted."""
+    """
+    Why a project's resources cannot move to the destination project, or be deleted, when the project is deleted.
+
+    A move gives `name_in_use`, `file_exists` or `unexpected_file`.
+    A delete of the resources gives `in_use`, `run_in_progress`, `license_restricted` or `unexpected_file`.
+    """
 
     name_in_use = "name_in_use"
     """The destination project already contains a resource of the same type and name."""
@@ -113,10 +118,31 @@ class ProjectDeleteConflictReason(str, Enum):
     """The destination project already has a file or directory where the resource's files would move to."""
     unexpected_file = "unexpected_file"
     """The project's directory contains a file or directory that belongs to none of its resources."""
+    in_use = "in_use"
+    """
+    A resource of another project, a remote provider or the AI Engine setting uses the resource,
+    so it cannot be deleted.
+    A resource that several things use has one `in_use` conflict for each use.
+    Only with `delete_resources=True`.
+    """
+    run_in_progress = "run_in_progress"
+    """
+    A run that uses the connection is in progress, so the connection cannot be deleted.
+    Only with `delete_resources=True`.
+    """
+    license_restricted = "license_restricted"
+    """
+    The license does not allow the project's connections to be deleted.
+    Only with `delete_resources=True`.
+    """
 
 
 class ProjectDeleteConflict(BaseModel):
-    """A conflict that prevents a project's resources moving to the destination project when the project is deleted."""
+    """
+    A conflict that prevents a project being deleted.
+
+    It prevents the project's resources moving to the destination project, or being deleted with the project.
+    """
 
     model_config = ConfigDict(extra="allow")
 
@@ -126,12 +152,19 @@ class ProjectDeleteConflict(BaseModel):
     type: Optional[ResourceTypeName] = None
     """
     For `name_in_use` and `file_exists`: the type of the resource that would move.
+    For `in_use` and `run_in_progress`: the type of the resource that cannot be deleted.
     `None` for a type this client does not know, which a newer server can report.
     """
     id: Optional[str] = None
-    """For `name_in_use` and `file_exists`: the ID of the resource that would move."""
+    """
+    For `name_in_use` and `file_exists`: the ID of the resource that would move.
+    For `in_use` and `run_in_progress`: the ID of the resource that cannot be deleted.
+    """
     name: Optional[str] = None
-    """For `name_in_use` and `file_exists`: the name of the resource that would move."""
+    """
+    For `name_in_use` and `file_exists`: the name of the resource that would move.
+    For `in_use` and `run_in_progress`: the name of the resource that cannot be deleted.
+    """
     path: Optional[str] = None
     """For `file_exists` and `unexpected_file`: the path of the file or directory."""
 
@@ -139,3 +172,44 @@ class ProjectDeleteConflict(BaseModel):
     @classmethod
     def _drop_unknown_type(cls, value: object) -> object:
         return value if value is None or value in RESOURCE_TYPE_NAME_VALUES else None
+
+
+class ProjectDeleteCheck(BaseModel):
+    """What `get_project_delete_check` found: whether a project can be deleted, and how many resources it has."""
+
+    model_config = ConfigDict(extra="allow")
+
+    conflicts: list[ProjectDeleteConflict]
+    """Every conflict that prevents the delete. Empty when the project can be deleted."""
+    resource_counts: Optional[dict[ResourceTypeName, int]] = None
+    """
+    The number of resources that deleting the project would move or delete, for each resource type.
+
+    Every type is present, with 0 for a type the project has no resources of.
+    A type this client does not know, which a newer server can report, is left out.
+    `None` when the server predates the field.
+    """
+    resource_count: Optional[int] = None
+    """
+    The total number of resources that deleting the project would move or delete.
+
+    It counts every type the server reported, including a type that `resource_counts` leaves out,
+    so it is the number to pass to `delete_project` as `expected_resource_count`.
+    `None` when the server predates `resource_counts`.
+    """
+
+    @model_validator(mode="before")
+    @classmethod
+    def _total_and_drop_unknown_types(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+
+        counts = data.get("resource_counts")
+        if not isinstance(counts, dict):
+            return data
+
+        total = sum(count for count in counts.values() if isinstance(count, int))
+        known_counts = {
+            type_name: count for type_name, count in counts.items() if type_name in RESOURCE_TYPE_NAME_VALUES
+        }
+        return {"resource_count": total, **data, "resource_counts": known_counts}
