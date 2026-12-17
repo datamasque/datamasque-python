@@ -2,7 +2,7 @@
 History
 =======
 
-1.10.0 (2026-12-18)
+1.10.0 (2026-12-17)
 -------------------
 
 * Added ``older_link_format`` and ``request_mismatch`` to ``InstanceSecretLinkErrorCode``.
