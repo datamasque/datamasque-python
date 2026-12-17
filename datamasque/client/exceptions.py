@@ -76,12 +76,14 @@ class RGConfigNotFoundError(DataMasqueApiError):
 
 class ProjectDeleteConflictError(DataMasqueApiError):
     """
-    Raised when `delete_project` cannot move the project's resources to the destination project.
+    Raised when `delete_project` cannot move the project's resources to the destination project, or cannot delete them.
 
     The server deletes and moves nothing in this case.
 
     Attributes:
-        conflicts: Every reason the resources cannot move.
+        conflicts: Every reason the resources cannot move or cannot be deleted.
+            Empty when the server gives the reason only in the message,
+            such as when the project does not have the expected number of resources.
     """
 
     def __init__(self, message: str, *, response: Response, conflicts: list[ProjectDeleteConflict]) -> None:
