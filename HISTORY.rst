@@ -6,6 +6,21 @@ History
 -------------------
 
 * Added ``older_link_format`` and ``request_mismatch`` to ``InstanceSecretLinkErrorCode``.
+* ``delete_project`` can delete the project's resources with the project, with ``delete_resources=True``,
+  instead of moving them to a destination project.
+  The destination is now optional, and exactly one of the two must be given.
+  ``get_project_delete_conflicts`` takes ``delete_resources`` too.
+* Added ``get_project_delete_check``, which returns a ``ProjectDeleteCheck``:
+  the conflicts that prevent the delete, and the number of resources that it would move or delete,
+  by type in ``resource_counts`` and in total in ``resource_count``,
+  and a ``resources_token`` that identifies those resources.
+* ``delete_project`` takes ``resources_token`` with ``delete_resources=True``:
+  pass the ``resources_token`` from ``get_project_delete_check``,
+  and the server refuses when a resource has been added to or deleted from the project since,
+  so a resource created after the check is not deleted unseen.
+* ``delete_project`` no longer fails with a ``KeyError`` on a refusal that has no ``conflicts``;
+  it raises ``ProjectDeleteConflictError`` with no conflicts.
+* Added ``in_use``, ``run_in_progress`` and ``license_restricted`` to ``ProjectDeleteConflictReason``.
 
 Requires server version 3.26.24.
 
