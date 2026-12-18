@@ -83,7 +83,7 @@ class ProjectDeleteConflictError(DataMasqueApiError):
     Attributes:
         conflicts: Every reason the resources cannot move or cannot be deleted.
             Empty when the server gives the reason only in the message,
-            such as when the project does not have the expected number of resources.
+            such as when the project's resources are not those of `resources_token`.
     """
 
     def __init__(self, message: str, *, response: Response, conflicts: list[ProjectDeleteConflict]) -> None:

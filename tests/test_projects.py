@@ -251,27 +251,27 @@ def test_delete_project_with_its_resources(client: DataMasqueClient) -> None:
     assert m.last_request.qs == {"resources": ["delete"]}
 
 
-def test_delete_project_sends_the_expected_resource_count(client: DataMasqueClient) -> None:
+def test_delete_project_sends_the_resources_token(client: DataMasqueClient) -> None:
     with requests_mock.Mocker() as m:
         m.delete("http://test-server/api/projects/7/", status_code=204)
-        client.delete_project(ProjectId(7), delete_resources=True, expected_resource_count=0)
+        client.delete_project(ProjectId(7), delete_resources=True, resources_token="3b1f0c9d")
 
-    assert m.last_request.qs == {"resources": ["delete"], "expected_resource_count": ["0"]}
+    assert m.last_request.qs == {"resources": ["delete"], "resources_token": ["3b1f0c9d"]}
 
 
-def test_delete_project_refuses_an_expected_resource_count_with_a_destination(client: DataMasqueClient) -> None:
-    with requests_mock.Mocker() as m, pytest.raises(ValueError, match="expected_resource_count"):
-        client.delete_project(ProjectId(7), ProjectId(8), expected_resource_count=5)
+def test_delete_project_refuses_a_resources_token_with_a_destination(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m, pytest.raises(ValueError, match="resources_token"):
+        client.delete_project(ProjectId(7), ProjectId(8), resources_token="3b1f0c9d")
 
     assert not m.called
 
 
 def test_delete_project_refusal_without_conflicts_raises_with_no_conflicts(client: DataMasqueClient) -> None:
-    detail = 'Project "Banking" has 6 resources, not 5.'
+    detail = "The project's resources have changed since they were checked."
     with requests_mock.Mocker() as m:
         m.delete("http://test-server/api/projects/7/", json={"detail": detail}, status_code=409)
         with pytest.raises(ProjectDeleteConflictError) as exc_info:
-            client.delete_project(ProjectId(7), delete_resources=True, expected_resource_count=5)
+            client.delete_project(ProjectId(7), delete_resources=True, resources_token="3b1f0c9d")
 
     assert str(exc_info.value) == detail
     assert exc_info.value.conflicts == []
@@ -299,11 +299,16 @@ def test_get_project_delete_check_with_delete_resources_returns_the_counts(clien
     with requests_mock.Mocker() as m:
         m.get(
             "http://test-server/api/projects/7/delete-check/",
-            json={"conflicts": [], "resource_counts": {"connections": 2, "seeds": 3, "a_future_type": 4}},
+            json={
+                "conflicts": [],
+                "resource_counts": {"connections": 2, "seeds": 3, "a_future_type": 4},
+                "resources_token": "3b1f0c9d",
+            },
         )
         check = client.get_project_delete_check(ProjectId(7), delete_resources=True)
 
     assert m.last_request.qs == {"resources": ["delete"]}
+    assert check.resources_token == "3b1f0c9d"
     assert check.resource_counts == {"connections": 2, "seeds": 3}
     # The total includes the type this client does not know, as the server's own count does.
     assert check.resource_count == 9
@@ -330,6 +335,7 @@ def test_get_project_delete_check_has_no_counts_from_a_server_that_predates_them
 
     assert check.resource_counts is None
     assert check.resource_count is None
+    assert check.resources_token is None
 
 
 def test_delete_project_with_its_resources_raises_with_the_delete_conflicts(client: DataMasqueClient) -> None:

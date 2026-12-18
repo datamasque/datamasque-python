@@ -19,7 +19,11 @@ logger = logging.getLogger(__name__)
 
 
 def _get_conflicts(response: Response) -> list[ProjectDeleteConflict]:
-    # A refusal that no single resource caused has no `conflicts`.
+    """
+    Returns the conflicts in a delete check or a refused delete.
+
+    A refusal that gives its reason only in the message has no `conflicts`, which gives an empty list.
+    """
     return [ProjectDeleteConflict.model_validate(conflict) for conflict in response.json().get("conflicts", [])]
 
 
@@ -125,8 +129,8 @@ class ProjectClient(BaseClient):
         No conflicts means `delete_project` can delete the project with the same arguments,
         unless the resources change first.
         A resource created after the check is moved or deleted too;
-        with `delete_resources=True`, pass the result's `resource_count` to `delete_project`
-        as `expected_resource_count` to have the server refuse instead.
+        with `delete_resources=True`, pass the result's `resources_token` to `delete_project`
+        to have the server refuse instead.
 
         With `delete_resources=True`, the check can change a run.
         A run on one of the project's connections that has stopped but still shows as in progress
@@ -177,7 +181,7 @@ class ProjectClient(BaseClient):
         destination: Optional[ProjectIdentifier] = None,
         *,
         delete_resources: bool = False,
-        expected_resource_count: Optional[int] = None,
+        resources_token: Optional[str] = None,
     ) -> None:
         """
         Deletes a project, after moving every resource in it to the destination project or deleting them.
@@ -194,9 +198,9 @@ class ProjectClient(BaseClient):
         - A project with no resources is deleted, and nothing else is.
         - Nothing is pushed to or removed from Git.
 
-        `expected_resource_count` is the number of resources that the caller expects the delete to delete:
-        the `resource_count` that `get_project_delete_check` gave.
-        When the project has a different number, the server refuses,
+        `resources_token` identifies the resources that the caller expects the delete to delete:
+        the `resources_token` that `get_project_delete_check` gave.
+        When a resource has been added to or deleted from the project since that check, the server refuses,
         so a resource created after the check is not deleted unseen.
         Without it, the server deletes every resource in the project at the time of the call.
 
@@ -209,11 +213,11 @@ class ProjectClient(BaseClient):
 
         Raises:
             ValueError: both a destination and `delete_resources=True` are given, or neither;
-                or `expected_resource_count` is given without `delete_resources=True`.
+                or `resources_token` is given without `delete_resources=True`.
             ProjectDeleteConflictError: the resources cannot move to the destination, or cannot be deleted;
                 its `conflicts` says why.
                 Its `conflicts` is empty when the server gives the reason only in the message,
-                such as when the project does not have `expected_resource_count` resources.
+                such as when the project's resources are not those of `resources_token`.
             DataMasqueApiError: the destination does not exist, is deleted, or is the project;
                 the project does not exist, is already deleted, or is the only project that is not deleted;
                 or any other non-2xx response.
@@ -221,11 +225,11 @@ class ProjectClient(BaseClient):
 
         project_id = unwrap_project_id(project)
         params = _get_delete_params(destination, delete_resources)
-        if expected_resource_count is not None:
+        if resources_token is not None:
             if not delete_resources:
-                raise ValueError("`expected_resource_count` is only accepted with `delete_resources=True`.")
+                raise ValueError("`resources_token` is only accepted with `delete_resources=True`.")
 
-            params["expected_resource_count"] = expected_resource_count
+            params["resources_token"] = resources_token
 
         response = self.make_request(
             "DELETE",
