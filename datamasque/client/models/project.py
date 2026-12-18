@@ -175,7 +175,7 @@ class ProjectDeleteConflict(BaseModel):
 
 
 class ProjectDeleteCheck(BaseModel):
-    """What `get_project_delete_check` found: whether a project can be deleted, and how many resources it has."""
+    """What `get_project_delete_check` found: whether a project can be deleted, and which resources it has."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -193,9 +193,17 @@ class ProjectDeleteCheck(BaseModel):
     """
     The total number of resources that deleting the project would move or delete.
 
-    It counts every type the server reported, including a type that `resource_counts` leaves out,
-    so it is the number to pass to `delete_project` as `expected_resource_count`.
+    It counts every type the server reported, including a type that `resource_counts` leaves out.
     `None` when the server predates `resource_counts`.
+    """
+    resources_token: Optional[str] = None
+    """
+    Identifies the resources that were counted.
+
+    It stays the same until a resource is added to or deleted from the project.
+    Pass it to `delete_project` with `delete_resources=True`,
+    and the server refuses when the project's resources are no longer those that this check counted.
+    `None` when the server predates the field.
     """
 
     @model_validator(mode="before")
