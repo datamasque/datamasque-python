@@ -2,7 +2,7 @@
 History
 =======
 
-1.10.1 (unreleased)
+1.10.1 (2026-12-20)
 -------------------
 
 * ``DiscoveryConfig.validation_error_details`` reads the server's ``validation_errors`` field
