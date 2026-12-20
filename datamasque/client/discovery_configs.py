@@ -1,7 +1,7 @@
 import logging
 from typing import Iterator, Optional, Union
 
-from datamasque.client.base import BaseClient
+from datamasque.client.base import BaseClient, require_yaml
 from datamasque.client.exceptions import DataMasqueApiError
 from datamasque.client.models.discovery_config import (
     DiscoveryConfig,
@@ -140,8 +140,12 @@ class DiscoveryConfigClient(BaseClient):
         With no `project` set, the client's `default_project` is used, else the server's only active project,
         and `DataMasqueException` is raised when it has no active project or more than one.
         Sets the config's `id` property.
+
+        Raises:
+            ValueError: The config's `yaml` is empty or `None`, as it is on a config listed without its YAML.
         """
 
+        require_yaml(config.yaml, "save a discovery config", "discovery config", "get_discovery_config")
         existing_id = self._get_discovery_config_id_by_name(
             config.name, config.config_type, self._resolve_project(config.project)
         )

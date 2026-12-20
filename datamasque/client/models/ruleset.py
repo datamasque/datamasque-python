@@ -44,7 +44,8 @@ class Ruleset(GitTrackedEntity):
     or the project's ID as a string.
     Left as `None`, a create goes into the client's `default_project`, else the server's default project.
     """
-    yaml: str = Field(default="", alias="config_yaml")
+    yaml: Optional[str] = Field(default=None, alias="config_yaml")
+    """`None` on a ruleset listed without its YAML, such as by `list_rulesets_using_library`."""
     ruleset_type: RulesetType = Field(default=RulesetType.database, alias="mask_type")
 
     # Server-populated read-only fields, excluded from request bodies.

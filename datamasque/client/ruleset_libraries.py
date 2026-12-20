@@ -1,7 +1,7 @@
 import logging
 from typing import Iterator, Optional, Union
 
-from datamasque.client.base import BaseClient
+from datamasque.client.base import BaseClient, require_yaml
 from datamasque.client.exceptions import DataMasqueApiError
 from datamasque.client.models.pagination import Page
 from datamasque.client.models.project import ProjectId, ProjectIdentifier, unwrap_project_id
@@ -123,8 +123,12 @@ class RulesetLibraryClient(BaseClient):
         With no `project` set, the client's `default_project` is used, else the server's only active project,
         and `DataMasqueException` is raised when it has no active project or more than one.
         Sets the library's `id` property.
+
+        Raises:
+            ValueError: The library's `yaml` is empty or `None`, as it is on a library listed without its YAML.
         """
 
+        require_yaml(library.yaml, "save a ruleset library", "ruleset library", "get_ruleset_library")
         library_id = self._get_ruleset_library_id_by_name(library.name, self._resolve_project(library.project))
         if library_id is not None:
             library.id = library_id
@@ -172,7 +176,7 @@ class RulesetLibraryClient(BaseClient):
         Only rulesets are listed; RG configs that import the library are not included.
 
         Note: The YAML content is not included in the response for performance.
-        Each returned Ruleset will have an empty string for `yaml`.
+        Each returned Ruleset has `yaml` set to `None`.
         """
 
         return list(self.iter_rulesets_using_library(library_id))

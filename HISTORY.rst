@@ -2,6 +2,26 @@
 History
 =======
 
+1.11.0 (unreleased)
+-------------------
+
+* Added ``expand`` and ``include_yaml`` to ``list_resources``, with ``ResourceExpansion`` and ``ResourceDetails``.
+  With ``ResourceExpansion.details`` in ``expand``, each ``Resource`` has ``details``:
+  the client's model of the resource, such as ``ConnectionConfig`` or ``Ruleset``.
+  Every resource type has a model, and the listing still costs one request for each page.
+  ``page_size`` now defaults to ``None``, so the server chooses the size of a page: 500 resources, or 100 with ``expand``.
+  Rulesets, ruleset libraries, discovery configs, discovery config libraries and RG configs
+  have ``yaml`` set to ``None`` unless ``include_yaml`` is set.
+  ``list_resources`` raises ``DataMasqueException`` when the server returns a resource without its details.
+* ``create_or_update_ruleset``, ``create_or_update_ruleset_library``, ``create_or_update_discovery_config``,
+  ``create_or_update_discovery_config_library`` and ``create_or_update_rg_config``
+  raise ``ValueError`` before any request when ``yaml`` is empty or ``None``.
+* **Breaking:** ``Ruleset.yaml`` is now ``Optional[str]`` and defaults to ``None``, the same as the other models with YAML.
+  It was a ``str`` that defaulted to ``""``.
+  A ruleset listed without its YAML, such as by ``list_rulesets_using_library``, has ``yaml`` set to ``None``.
+
+Requires server version 3.27.01.
+
 1.10.0 (2026-12-17)
 -------------------
 

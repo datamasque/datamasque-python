@@ -553,7 +553,7 @@ def test_list_rulesets_using_library(client: DataMasqueClient) -> None:
     assert rulesets[0].name == "ruleset_a"
     assert rulesets[0].id == "eeeeeeee-1111-2222-3333-444444444444"
     assert rulesets[0].ruleset_type is RulesetType.database
-    assert rulesets[0].yaml == ""
+    assert rulesets[0].yaml is None
     assert rulesets[0].is_valid is ValidationStatus.valid
     assert rulesets[1].name == "ruleset_b"
     assert rulesets[1].ruleset_type is RulesetType.file
