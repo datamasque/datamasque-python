@@ -20,6 +20,14 @@ datamasque.client.models.connection module
    :undoc-members:
    :show-inheritance:
 
+datamasque.client.models.coverage module
+----------------------------------------
+
+.. automodule:: datamasque.client.models.coverage
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 datamasque.client.models.data_selection module
 ----------------------------------------------
 
