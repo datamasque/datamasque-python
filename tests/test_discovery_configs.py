@@ -631,6 +631,35 @@ def _build_config_response(is_valid: str, **extra: JsonValue) -> dict[str, JsonV
     }
 
 
+def test_discovery_config_reads_validation_errors_field() -> None:
+    config = DiscoveryConfig.model_validate(
+        _build_config_response(
+            "invalid",
+            validation_error="Unknown mask 'foo'",
+            validation_errors=[
+                {"message": "Unknown mask 'foo'", "line_number": 3, "column_number": 5},
+                {"message": "Config is not valid"},
+            ],
+        )
+    )
+
+    assert config.is_valid is ValidationStatus.invalid
+    positioned, message_only = config.validation_error_details
+    assert positioned.message == "Unknown mask 'foo'"
+    assert positioned.line_number == 3
+    assert positioned.column_number == 5
+    assert message_only.message == "Config is not valid"
+    assert message_only.line_number is None
+    assert message_only.column_number is None
+    assert "validation_errors" not in (config.model_extra or {})
+
+
+def test_discovery_config_without_either_errors_key_has_no_details() -> None:
+    config = DiscoveryConfig.model_validate(_build_config_response("valid"))
+
+    assert config.validation_error_details == []
+
+
 def test_discovery_config_promotes_errors_payload() -> None:
     config = DiscoveryConfig.model_validate(
         _build_config_response(
