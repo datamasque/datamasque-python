@@ -17,7 +17,38 @@ Installation
 
     pip install datamasque-python
 
+This installs the client for the newest DataMasque release.
+To install the client for your DataMasque server, see `Compatibility`_.
+
 Python 3.9 or newer is required.
+
+Compatibility
+=============
+
+From version ``3.27.1.0``,
+a release of ``datamasque-python`` has the version number of the DataMasque release it supports.
+Install the version of your DataMasque server.
+For DataMasque 3.27.1.0:
+
+.. code-block:: console
+
+    pip install "datamasque-python==3.27.1.0.*"
+
+A fix to the client between DataMasque releases adds a fifth part to the version, such as ``3.27.1.0.1``.
+The ``.*`` at the end of the specifier accepts those fixes,
+and does not accept the client of a later DataMasque release, such as ``3.27.1.1`` or ``3.27.2.0``.
+
+Each release supports its own DataMasque version only.
+When you upgrade DataMasque, upgrade ``datamasque-python`` to the same version.
+Read the "Breaking changes" headings in the `history <https://datamasque-python.readthedocs.io/en/latest/history.html>`_
+for the versions between your old one and your new one before you upgrade.
+
+Versions ``1.x`` are for the DataMasque releases before 3.27.1.0,
+and an entry in the history gives the server version that a release requires when it needs a newer one.
+A version specifier such as ``<2`` or ``~=1.10`` keeps a project on ``1.x`` and gives no error.
+Change it when you upgrade DataMasque to 3.27.1.0 or later.
+The ``1.x`` entries of the history have no "Breaking changes" headings,
+so read each entry between your version and ``3.27.1.0`` in full.
 
 Quickstart
 ==========

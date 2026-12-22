@@ -47,16 +47,16 @@ clean-test: ## remove test and coverage artifacts
 	rm -fr .pytest_cache
 
 lint/ruff: ## check style with ruff
-	uv run ruff check datamasque tests
+	uv run ruff check datamasque scripts tests
 lint/format: ## check formatting with ruff
-	uv run ruff format --check datamasque tests
+	uv run ruff format --check datamasque scripts tests
 lint/ty: ## check types with ty
 	uv run ty check
 
 lint: lint/ruff lint/format lint/ty ## check style, formatting, and types
 
 format: ## autoformat with ruff
-	uv run ruff format datamasque tests
+	uv run ruff format datamasque scripts tests
 
 test: ## run tests quickly with the default Python
 	uv run pytest

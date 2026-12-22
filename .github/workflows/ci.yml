@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # A maintenance branch releases a patch to an older DataMasque release (see RELEASING.rst).
+    branches: [main, 'maintenance/**']
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -29,10 +30,10 @@ jobs:
         run: uv sync --frozen
 
       - name: ruff check
-        run: uv run ruff check datamasque tests
+        run: uv run ruff check datamasque scripts tests
 
       - name: ruff format --check
-        run: uv run ruff format --check datamasque tests
+        run: uv run ruff format --check datamasque scripts tests
 
   typecheck:
     name: Typecheck (ty)
@@ -94,6 +95,22 @@ jobs:
             report.xml
             coverage.xml
           retention-days: 7
+
+  breaking-changes:
+    name: Breaking changes (HISTORY.rst)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The check reads every commit of the pull request, and `HISTORY.rst` at the merge base.
+          fetch-depth: 0
+
+      - name: Check that a breaking commit has an item under "Breaking changes"
+        # Pass the branch name through the environment, never interpolated into the script body.
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 scripts/release_tools.py check-breaking "origin/${BASE_REF}"
 
   docs:
     name: Docs (sphinx)
