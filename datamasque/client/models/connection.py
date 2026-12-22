@@ -159,7 +159,7 @@ class SqlConnectionConfig(ConnectionConfig):
     An update with `None` keeps the value that the server stores.
     A value that this version of the client does not know is its text.
 
-    Requires server version 3.26.24.
+    Requires server version 3.26.25.
     An older server ignores it, and runs custom SQL.
     """
 
