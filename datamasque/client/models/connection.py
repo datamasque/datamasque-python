@@ -153,8 +153,9 @@ class SqlConnectionConfig(ConnectionConfig):
 
     custom_sql: Optional[Union[CustomSqlMode, str]] = Field(default=None, union_mode="left_to_right")
     """
-    Whether rulesets can run custom SQL on this connection.
-    `None` means that the connection has no value, which allows custom SQL.
+    Whether rulesets can run custom SQL on this connection. With `deny`, the server refuses a run that has any:
+    `run_sql` or `build_temp_table` SQL, a `mask_table` `where`, a join `on` or a `from_table_reference` `where`.
+    On a connection read from the server, `None` means that it has no value, which allows custom SQL.
     An update with `None` keeps the value that the server stores.
     A value that this version of the client does not know is its text.
 

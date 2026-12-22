@@ -2161,7 +2161,7 @@ def _read_sql_connection(db_type: str, **fields: Any) -> Any:
     return validate_connection(_sql_connection_payload(db_type, **fields))
 
 
-def _update_body(client: DataMasqueClient, connection: ConnectionConfig) -> dict[str, Any]:
+def _get_update_request_body(client: DataMasqueClient, connection: ConnectionConfig) -> dict[str, Any]:
     """Update the stored `connection`, and return the request body the client sends."""
     with requests_mock.Mocker() as m:
         m.get("http://test-server/api/connections/", json=[_sql_connection_payload("postgres")])
@@ -2178,7 +2178,7 @@ def test_custom_sql_is_not_sent_when_the_server_returned_none(client: DataMasque
     connection = _read_sql_connection(db_type)
 
     assert connection.custom_sql is None
-    assert "custom_sql" not in _update_body(client, connection)
+    assert "custom_sql" not in _get_update_request_body(client, connection)
 
 
 @pytest.mark.parametrize("db_type", SQL_CONNECTION_PAYLOADS)
@@ -2189,7 +2189,7 @@ def test_custom_sql_round_trips(client: DataMasqueClient, db_type: str, value: s
 
     assert "custom_sql" in type(connection).model_fields
     assert connection.custom_sql == value
-    assert _update_body(client, connection)["custom_sql"] == value
+    assert _get_update_request_body(client, connection)["custom_sql"] == value
 
 
 @pytest.mark.parametrize(
@@ -2211,10 +2211,15 @@ def test_connections_that_receive_no_sql_have_no_custom_sql_field(config_type: t
 
 
 @pytest.mark.parametrize("mode", CustomSqlMode)
-def test_custom_sql_takes_and_returns_a_mode(client: DataMasqueClient, mode: CustomSqlMode) -> None:
-    connection = _read_sql_connection("postgres", custom_sql=mode.value)
+def test_custom_sql_is_read_as_a_mode(mode: CustomSqlMode) -> None:
+    assert _read_sql_connection("postgres", custom_sql=mode.value).custom_sql is mode
+
+
+@pytest.mark.parametrize("mode", CustomSqlMode)
+def test_custom_sql_set_by_the_caller_is_sent(client: DataMasqueClient, mode: CustomSqlMode) -> None:
+    connection = _read_sql_connection("postgres")
     assert isinstance(connection, SqlConnectionConfig)
-    assert connection.custom_sql is mode
+    assert connection.custom_sql is None
 
     connection.custom_sql = mode
-    assert _update_body(client, connection)["custom_sql"] == mode.value
+    assert _get_update_request_body(client, connection)["custom_sql"] == mode.value
