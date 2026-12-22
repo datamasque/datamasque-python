@@ -150,6 +150,7 @@ from datamasque.client.models.license import LicenseInfo, SwitchableLicenseMetad
 from datamasque.client.models.project import (
     Project,
     ProjectCreateRequest,
+    ProjectDeleteCheck,
     ProjectDeleteConflict,
     ProjectDeleteConflictReason,
     ProjectId,
@@ -377,6 +378,7 @@ __all__ = [
     "PatternsStatistics",
     "Project",
     "ProjectCreateRequest",
+    "ProjectDeleteCheck",
     "ProjectDeleteConflict",
     "ProjectDeleteConflictError",
     "ProjectDeleteConflictReason",
