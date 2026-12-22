@@ -77,8 +77,12 @@ class RulesetLibraryClient(BaseClient):
         Sets the library's server-assigned fields
         (`id`, `is_valid`, `validation_errors`, `unlicensed_feature_warnings`, `git`, `created`, `modified`)
         and returns the library.
+
+        Raises:
+            ValueError: The library's `yaml` is empty or `None`, as it is on a library listed without its YAML.
         """
 
+        require_yaml(library.yaml, "create a ruleset library", "ruleset library", "get_ruleset_library")
         data = library.model_dump(exclude_none=True, by_alias=True, mode="json") | self._default_project_field(
             library.project
         )
@@ -99,12 +103,14 @@ class RulesetLibraryClient(BaseClient):
         """
         Performs a full update of the ruleset library.
 
-        The library must have its `id` set (i.e., it must have been previously created or retrieved from the server).
+        The library must have its `id` set (i.e., it must have been previously created or retrieved from the server)
+        and its `yaml` content present.
         """
 
         if library.id is None:
             raise ValueError("Cannot update a library that has not been created yet (id is None)")
 
+        require_yaml(library.yaml, "update a ruleset library", "ruleset library", "get_ruleset_library")
         data = library.model_dump(exclude_none=True, by_alias=True, mode="json")
         response = self.make_request("PUT", f"/api/ruleset-libraries/{library.id}/", data=data)
         updated_library = RulesetLibrary.model_validate(response.json())

@@ -421,6 +421,10 @@ def read_file_or_content(file_or_content: FileOrContent, fallback_file_name: str
     return fallback_file_name, file_or_content
 
 
+# `list_resources` returns a ruleset without its YAML unless it is called with these arguments.
+RULESET_YAML_GETTER = "list_resources(expand=[ResourceExpansion.details], include_yaml=True)"
+
+
 def require_yaml(yaml: Optional[str], action: str, description: str, getter: str) -> str:
     """
     Returns `yaml`, or raises `ValueError` when it is empty or `None`.

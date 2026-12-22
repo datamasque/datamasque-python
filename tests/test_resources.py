@@ -388,17 +388,16 @@ def test_every_resource_type_has_a_details_parser() -> None:
     ],
 )
 @pytest.mark.parametrize(
-    ("include_yaml", "yaml_fields", "expected_yaml"),
+    ("yaml_fields", "expected_yaml"),
     [
-        (False, {}, None),
-        (True, {"config_yaml": "version: '1.0'\n"}, "version: '1.0'\n"),
+        ({}, None),
+        ({"config_yaml": "version: '1.0'\n"}, "version: '1.0'\n"),
     ],
 )
 def test_listed_details_have_yaml_only_when_the_body_has_config_yaml(
     client: DataMasqueClient,
     type_name: ResourceTypeName,
     details: dict[str, Any],
-    include_yaml: bool,
     yaml_fields: dict[str, str],
     expected_yaml: Optional[str],
 ) -> None:
@@ -407,7 +406,7 @@ def test_listed_details_have_yaml_only_when_the_body_has_config_yaml(
             "http://test-server/api/resources/",
             json=page({type_name.value: [listed_with_details(details | yaml_fields)]}),
         )
-        resources = client.list_resources(expand=[ResourceExpansion.details], include_yaml=include_yaml)
+        resources = client.list_resources(expand=[ResourceExpansion.details])
 
     (resource,) = resources[type_name]
     listed_details = resource.details
@@ -456,13 +455,15 @@ def test_list_resources_with_details_raises_when_the_server_returns_no_details(c
     )
 
 
+SAVED_MODEL_ID = "1f2e3d4c-0000-4000-8000-00000000000a"
 YAML_MODEL_SAVES: list[tuple[Callable[[DataMasqueClient, Optional[str]], object], str]] = [
     (
         lambda client, yaml: client.create_or_update_ruleset(
             Ruleset(name="mask_customers", project="7-banking", yaml=yaml)
         ),
         "Cannot save a ruleset without YAML content (yaml is empty or unset); "
-        "fetch the ruleset with its YAML using `list_resources` first",
+        "fetch the ruleset with its YAML using "
+        "`list_resources(expand=[ResourceExpansion.details], include_yaml=True)` first",
     ),
     (
         lambda client, yaml: client.create_or_update_ruleset_library(
@@ -494,12 +495,79 @@ YAML_MODEL_SAVES: list[tuple[Callable[[DataMasqueClient, Optional[str]], object]
         "Cannot save an RG config without YAML content (yaml is empty or unset); "
         "fetch the RG config with its YAML using `get_rg_config` first",
     ),
+    (
+        lambda client, yaml: client.create_ruleset_library(
+            RulesetLibrary(name="email_functions", project="7-banking", yaml=yaml)
+        ),
+        "Cannot create a ruleset library without YAML content (yaml is empty or unset); "
+        "fetch the ruleset library with its YAML using `get_ruleset_library` first",
+    ),
+    (
+        lambda client, yaml: client.update_ruleset_library(
+            RulesetLibrary(id=SAVED_MODEL_ID, name="email_functions", project="7-banking", yaml=yaml)
+        ),
+        "Cannot update a ruleset library without YAML content (yaml is empty or unset); "
+        "fetch the ruleset library with its YAML using `get_ruleset_library` first",
+    ),
+    (
+        lambda client, yaml: client.create_discovery_config(
+            DiscoveryConfig(
+                name="find_customers",
+                project="7-banking",
+                config_type=DiscoveryConfigType.database,
+                yaml=yaml,
+            )
+        ),
+        "Cannot create a discovery config without YAML content (yaml is empty or unset); "
+        "fetch the discovery config with its YAML using `get_discovery_config` first",
+    ),
+    (
+        lambda client, yaml: client.update_discovery_config(
+            DiscoveryConfig(
+                id=SAVED_MODEL_ID,
+                name="find_customers",
+                project="7-banking",
+                config_type=DiscoveryConfigType.database,
+                yaml=yaml,
+            )
+        ),
+        "Cannot update a discovery config without YAML content (yaml is empty or unset); "
+        "fetch the discovery config with its YAML using `get_discovery_config` first",
+    ),
+    (
+        lambda client, yaml: client.create_discovery_config_library(
+            DiscoveryConfigLibrary(name="customer_labels", project="7-banking", yaml=yaml)
+        ),
+        "Cannot create a discovery config library without YAML content (yaml is empty or unset); "
+        "fetch the discovery config library with its YAML using `get_discovery_config_library` first",
+    ),
+    (
+        lambda client, yaml: client.update_discovery_config_library(
+            DiscoveryConfigLibrary(id=SAVED_MODEL_ID, name="customer_labels", project="7-banking", yaml=yaml)
+        ),
+        "Cannot update a discovery config library without YAML content (yaml is empty or unset); "
+        "fetch the discovery config library with its YAML using `get_discovery_config_library` first",
+    ),
+    (
+        lambda client, yaml: client.create_rg_config(
+            RGConfig(name="generate_customers", project="7-banking", yaml=yaml)
+        ),
+        "Cannot create an RG config without YAML content (yaml is empty or unset); "
+        "fetch the RG config with its YAML using `get_rg_config` first",
+    ),
+    (
+        lambda client, yaml: client.update_rg_config(
+            RGConfig(id=SAVED_MODEL_ID, name="generate_customers", project="7-banking", yaml=yaml)
+        ),
+        "Cannot update an RG config without YAML content (yaml is empty or unset); "
+        "fetch the RG config with its YAML using `get_rg_config` first",
+    ),
 ]
 
 
 @pytest.mark.parametrize("yaml", [None, ""])
 @pytest.mark.parametrize(("save", "expected_message"), YAML_MODEL_SAVES)
-def test_create_or_update_without_yaml_raises_without_a_request(
+def test_save_without_yaml_raises_without_a_request(
     client: DataMasqueClient,
     save: Callable[[DataMasqueClient, Optional[str]], object],
     expected_message: str,

@@ -13,8 +13,8 @@ History
   Rulesets, ruleset libraries, discovery configs, discovery config libraries and RG configs
   have ``yaml`` set to ``None`` unless ``include_yaml`` is set.
   ``list_resources`` raises ``DataMasqueException`` when the server returns a resource without its details.
-* ``create_or_update_ruleset``, ``create_or_update_ruleset_library``, ``create_or_update_discovery_config``,
-  ``create_or_update_discovery_config_library`` and ``create_or_update_rg_config``
+* ``create_or_update_ruleset``, and the ``create_*``, ``update_*`` and ``create_or_update_*`` methods
+  of ruleset libraries, discovery configs, discovery config libraries and RG configs,
   raise ``ValueError`` before any request when ``yaml`` is empty or ``None``.
 * **Breaking:** ``Ruleset.yaml`` is now ``Optional[str]`` and defaults to ``None``, the same as the other models with YAML.
   It was a ``str`` that defaulted to ``""``.

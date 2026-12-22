@@ -109,7 +109,8 @@ class ResourceClient(BaseClient):
         `expand` requires server version 3.27.01.
         The models of rulesets, ruleset libraries, discovery configs, discovery config libraries and RG configs
         have `yaml` set to `None`, unless `include_yaml` is set.
-        The `create_or_update_*` methods of these types raise `ValueError` for a model whose `yaml` is empty or `None`.
+        The `create_*`, `update_*` and `create_or_update_*` methods of these types
+        raise `ValueError` for a model whose `yaml` is empty or `None`.
         `include_yaml` has no effect without `ResourceExpansion.details` in `expand`.
 
         Raises:

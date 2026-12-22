@@ -4,7 +4,7 @@ from typing import Literal, Optional, Union
 
 from pydantic import BaseModel
 
-from datamasque.client.base import BaseClient, require_yaml
+from datamasque.client.base import RULESET_YAML_GETTER, BaseClient, require_yaml
 from datamasque.client.models.discovery_config import DiscoveryConfig
 from datamasque.client.models.discovery_config_library import DiscoveryConfigLibrary
 from datamasque.client.models.git import GitFile
@@ -135,7 +135,7 @@ class GitClient(BaseClient):
         but the given ruleset is not updated.
 
         Raises:
-            ValueError: The ruleset's `yaml` is empty.
+            ValueError: The ruleset's `yaml` is empty or `None`, as it is on a ruleset listed without its YAML.
             DataMasqueApiError: With status 409 when another ruleset uses or would write the file,
               and with status 400 when nothing changed, the repository has a file where the path needs a folder,
               or no project is set and the server does not have exactly one active project.
@@ -144,7 +144,7 @@ class GitClient(BaseClient):
         self._push_to_git(
             _RULESET,
             self._ruleset_git_target(ruleset),
-            require_yaml(ruleset.yaml, "push a ruleset to git", "ruleset", "list_rulesets"),
+            require_yaml(ruleset.yaml, "push a ruleset to git", "ruleset", RULESET_YAML_GETTER),
             commit_message,
             branch=branch,
             extension=extension,
