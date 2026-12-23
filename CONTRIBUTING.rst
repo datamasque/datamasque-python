@@ -56,8 +56,8 @@ Linting and type-checking
 
 .. code-block:: console
 
-    uv run ruff check datamasque tests
-    uv run ruff format --check datamasque tests
+    uv run ruff check datamasque scripts tests
+    uv run ruff format --check datamasque scripts tests
     uv run ty check
 
 ``ruff check`` enforces import order,
@@ -152,8 +152,31 @@ Pull requests
 Changelog
 =========
 
-Create a new version heading in ``HISTORY.rst``,
-and add one concise bullet point for each high-level change.
+Add one concise bullet point for each high-level change
+to the "Unreleased" entry at the top of ``HISTORY.rst``.
+Do not add a version heading, and do not change the version in ``pyproject.toml``:
+the release sets both (see `RELEASING.rst <https://github.com/datamasque/datamasque-python/blob/main/RELEASING.rst>`_).
+
+A change that breaks existing code goes under a "Breaking changes" heading,
+which opens the "Unreleased" entry.
+Each item says what to change in the caller's code, from the old form to the new one.
+The other items then go under an "Other changes" heading:
+
+.. code-block:: rst
+
+    Unreleased
+    ----------
+
+    Breaking changes
+    ~~~~~~~~~~~~~~~~
+
+    * Renamed ``list_frobs`` to ``list_all_frobs``.
+      Change ``client.list_frobs()`` to ``client.list_all_frobs()``.
+
+    Other changes
+    ~~~~~~~~~~~~~
+
+    * Added ``get_all_widgets``.
 
 Commit messages
 ===============
@@ -163,6 +186,12 @@ Use `conventional commits <https://www.conventionalcommits.org/>`_ format where 
 ``fix: handle 401 retry for multipart uploads``,
 ``docs: clarify make_request exception semantics``,
 and so on.
+
+Mark a commit that breaks existing code with ``!`` after the type, as in ``feat!: rename list_frobs``,
+or with a ``BREAKING CHANGE:`` footer.
+CI fails a pull request that has such a commit
+unless the pull request adds a bullet item under "Breaking changes"
+in the "Unreleased" entry of ``HISTORY.rst``.
 
 License
 =======

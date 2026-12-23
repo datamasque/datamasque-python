@@ -9,10 +9,9 @@ on:
         default: 'main'
       dev_version:
         description: >-
-          Optional PEP 440 pre/dev version override (e.g. 1.1.0.dev1, 1.1.0a2, 1.1.0rc1).
-          Leave blank to use the version in pyproject.toml as-is.
-        required: false
-        default: ''
+          PEP 440 pre/dev version to publish (e.g. 3.27.2.0.dev1, 3.27.2.0a2, 3.27.2.0rc1).
+          The version in pyproject.toml is the last release, so it cannot be published again.
+        required: true
 
 jobs:
   build:
@@ -31,16 +30,17 @@ jobs:
       - name: Set up Python
         run: uv python install 3.12
 
-      - name: Apply dev_version override
-        if: inputs.dev_version != ''
+      - name: Apply dev_version
         # Pass the input through the environment, never interpolated into the script body:
         # `${{ }}` is expanded into the script text before the shell runs, so splicing it inline
         # would let a crafted dev_version inject shell commands before the validation below could reject it.
         env:
           DEV_VERSION: ${{ inputs.dev_version }}
         run: |
-          # Reject anything that isn't a pre-release / dev version — final releases must go through release.yml.
-          if ! printf '%s' "${DEV_VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(a|b|rc|\.dev)[0-9]+$'; then
+          # Reject anything that isn't a pre-release / dev version — final releases go through prepare-release.yml (see RELEASING.rst).
+          # A version has three to five parts: 1.x has three, a DataMasque version has four,
+          # and a fix to the client between DataMasque releases has five.
+          if ! printf '%s' "${DEV_VERSION}" | grep -Eq '^[0-9]+(\.[0-9]+){2,4}(a|b|rc|\.dev)[0-9]+$'; then
             echo "::error::dev_version '${DEV_VERSION}' is not a PEP 440 pre/dev version (must end in aN, bN, rcN, or .devN)"
             exit 1
           fi

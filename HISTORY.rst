@@ -2,6 +2,21 @@
 History
 =======
 
+Unreleased
+----------
+
+Breaking changes
+~~~~~~~~~~~~~~~~
+
+* From this release, the version number of ``datamasque-python``
+  is the version number of the DataMasque release it supports.
+  The release after ``1.11.0`` is ``3.27.1.0``, for DataMasque 3.27.1.0.
+  A project that pins ``datamasque-python`` below ``2``, for example with ``<2`` or ``~=1.10``,
+  stays on ``1.x`` until the pin is changed.
+  A project with no version specifier, or with only a lower bound such as ``>=1.2.2``, gets ``3.27.1.0`` at its next install.
+  If your DataMasque is older than 3.27.1.0, pin ``<2`` or the ``1.x`` version you use now.
+  See "Compatibility" in ``README.rst``.
+
 1.11.0 (2026-12-22)
 -------------------
 
