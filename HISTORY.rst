@@ -2,7 +2,7 @@
 History
 =======
 
-1.11.0 (unreleased)
+1.12.0 (unreleased)
 -------------------
 
 * Added ``expand`` and ``include_yaml`` to ``list_resources``, with ``ResourceExpansion`` and ``ResourceDetails``.
@@ -21,6 +21,42 @@ History
   A ruleset listed without its YAML, such as by ``list_rulesets_using_library``, has ``yaml`` set to ``None``.
 
 Requires server version 3.27.01.
+
+1.11.0 (2026-12-22)
+-------------------
+
+* ``delete_project`` can delete the project's resources with the project, with ``delete_resources=True``,
+  instead of moving them to a destination project.
+  The destination is now optional, and exactly one of the two must be given.
+  ``get_project_delete_conflicts`` takes ``delete_resources`` too.
+* Added ``get_project_delete_check``, which returns a ``ProjectDeleteCheck``:
+  the conflicts that prevent the delete, and the number of resources that it would move or delete,
+  by type in ``resource_counts`` and in total in ``resource_count``,
+  and a ``resources_token`` that identifies those resources.
+* ``delete_project`` takes ``resources_token`` with ``delete_resources=True``:
+  pass the ``resources_token`` from ``get_project_delete_check``,
+  and the server refuses when a resource has been added to or deleted from the project since,
+  so a resource created after the check is not deleted unseen.
+* ``delete_project`` no longer fails with a ``KeyError`` on a refusal that has no ``conflicts``;
+  it raises ``ProjectDeleteConflictError`` with no conflicts.
+* Added ``in_use``, ``run_in_progress`` and ``license_restricted`` to ``ProjectDeleteConflictReason``.
+* Added ``custom_sql`` to the connection models that can receive custom SQL from a ruleset:
+  ``DatabaseConnectionConfig``, ``MssqlLinkedServerConnectionConfig``, ``SnowflakeConnectionConfig``,
+  ``DatabricksConnectionConfig``, ``CassandraConnectionConfig``, ``SapAseConnectionConfig`` and ``BigQueryConnectionConfig``.
+  It takes a ``CustomSqlMode``: ``deny`` or ``allow``.
+  It is ``None`` when the connection has no value, and an update with ``None`` keeps the value that the server stores.
+  A value that the client does not know is kept as its text.
+  An older server ignores it.
+
+Deleting a project's resources and ``custom_sql`` require server version 3.26.25.
+
+1.10.1 (2026-12-20)
+-------------------
+
+* ``DiscoveryConfig.validation_error_details`` reads the server's ``validation_errors`` field
+  as well as the ``errors`` wrapper keyed by ``config_yaml``,
+  so an invalid ``create_discovery_config`` or ``update_discovery_config``
+  keeps the line and column of each validation error.
 
 1.10.0 (2026-12-17)
 -------------------

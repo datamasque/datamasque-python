@@ -12,12 +12,14 @@ from datamasque.client import (
     DataMasqueClient,
     Project,
     ProjectCreateRequest,
+    ProjectDeleteCheck,
     ProjectDeleteConflict,
     ProjectDeleteConflictError,
     ProjectDeleteConflictReason,
     ProjectId,
     ProjectIdentifier,
     ProjectUpdateRequest,
+    ResourceTypeName,
 )
 from datamasque.client.exceptions import DataMasqueException
 from datamasque.client.models.connection import ConnectionId, S3ConnectionConfig
@@ -239,6 +241,151 @@ def test_delete_project_conflict_raises_with_conflicts(client: DataMasqueClient)
         ProjectDeleteConflictReason.unexpected_file,
     ]
     assert exc_info.value.conflicts[0].name == "3407"
+
+
+def test_delete_project_with_its_resources(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.delete("http://test-server/api/projects/7/", status_code=204)
+        client.delete_project(ProjectId(7), delete_resources=True)
+
+    assert m.last_request.qs == {"resources": ["delete"]}
+
+
+def test_delete_project_sends_the_resources_token(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.delete("http://test-server/api/projects/7/", status_code=204)
+        client.delete_project(ProjectId(7), delete_resources=True, resources_token="3b1f0c9d")
+
+    assert m.last_request.qs == {"resources": ["delete"], "resources_token": ["3b1f0c9d"]}
+
+
+def test_delete_project_refuses_a_resources_token_with_a_destination(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m, pytest.raises(ValueError, match="resources_token"):
+        client.delete_project(ProjectId(7), ProjectId(8), resources_token="3b1f0c9d")
+
+    assert not m.called
+
+
+def test_delete_project_refusal_without_conflicts_raises_with_no_conflicts(client: DataMasqueClient) -> None:
+    detail = "The project's resources have changed since they were checked."
+    with requests_mock.Mocker() as m:
+        m.delete("http://test-server/api/projects/7/", json={"detail": detail}, status_code=409)
+        with pytest.raises(ProjectDeleteConflictError) as exc_info:
+            client.delete_project(ProjectId(7), delete_resources=True, resources_token="3b1f0c9d")
+
+    assert str(exc_info.value) == detail
+    assert exc_info.value.conflicts == []
+
+
+@pytest.mark.parametrize("method_name", ["delete_project", "get_project_delete_check", "get_project_delete_conflicts"])
+@pytest.mark.parametrize(
+    ("destination", "delete_resources"),
+    [(None, False), (ProjectId(8), True)],
+    ids=["neither", "both"],
+)
+def test_project_delete_calls_need_exactly_one_of_destination_and_delete_resources(
+    client: DataMasqueClient,
+    method_name: str,
+    destination: Optional[ProjectId],
+    delete_resources: bool,
+) -> None:
+    with requests_mock.Mocker() as m, pytest.raises(ValueError, match="either a destination project or"):
+        getattr(client, method_name)(ProjectId(7), destination, delete_resources=delete_resources)
+
+    assert not m.called
+
+
+def test_get_project_delete_check_with_delete_resources_returns_the_counts(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.get(
+            "http://test-server/api/projects/7/delete-check/",
+            json={
+                "conflicts": [],
+                "resource_counts": {"connections": 2, "seeds": 3, "a_future_type": 4},
+                "resources_token": "3b1f0c9d",
+            },
+        )
+        check = client.get_project_delete_check(ProjectId(7), delete_resources=True)
+
+    assert m.last_request.qs == {"resources": ["delete"]}
+    assert check.resources_token == "3b1f0c9d"
+    assert check.resource_counts == {"connections": 2, "seeds": 3}
+    # The total includes the type this client does not know, as the server's own count does.
+    assert check.resource_count == 9
+    assert ProjectDeleteCheck.model_validate(check.model_dump()) == check
+
+
+def test_get_project_delete_check_with_a_destination(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.get(
+            "http://test-server/api/projects/7/delete-check/",
+            json={"conflicts": CONFLICTS, "resource_counts": {"rulesets": 1, "seeds": 1, "connections": 0}},
+        )
+        check = client.get_project_delete_check(ProjectId(7), ProjectId(8))
+
+    assert m.last_request.qs == {"destination": ["8"]}
+    assert len(check.conflicts) == 3
+    assert check.resource_count == 2
+
+
+def test_get_project_delete_check_has_no_counts_from_a_server_that_predates_them(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.get("http://test-server/api/projects/7/delete-check/", json={"conflicts": []})
+        check = client.get_project_delete_check(ProjectId(7), ProjectId(8))
+
+    assert check.resource_counts is None
+    assert check.resource_count is None
+    assert check.resources_token is None
+
+
+def test_delete_project_with_its_resources_raises_with_the_delete_conflicts(client: DataMasqueClient) -> None:
+    conflicts = [
+        {
+            "reason": "in_use",
+            "detail": 'Connection "orders" of project "Retail" uses the connection fileset "exports".',
+            "type": "connection_filesets",
+            "id": "0b6c2f0e-4a0d-4d8e-9a57-2f0f3c1d9e11",
+            "name": "exports",
+        },
+        {
+            "reason": "run_in_progress",
+            "detail": 'A run that uses the connection "ledger" is in progress.',
+            "type": "connections",
+            "id": "5e3b8a40-7c2d-4f61-b1a9-0d4e6f2c8b77",
+            "name": "ledger",
+        },
+        {"reason": "license_restricted", "detail": "Connections cannot be deleted until 2027-01-01."},
+    ]
+    with requests_mock.Mocker() as m:
+        m.delete(
+            "http://test-server/api/projects/7/",
+            json={"detail": 'Project "Banking" cannot be deleted.', "conflicts": conflicts},
+            status_code=409,
+        )
+        with pytest.raises(ProjectDeleteConflictError) as exc_info:
+            client.delete_project(ProjectId(7), delete_resources=True)
+
+    assert [conflict.reason for conflict in exc_info.value.conflicts] == [
+        ProjectDeleteConflictReason.in_use,
+        ProjectDeleteConflictReason.run_in_progress,
+        ProjectDeleteConflictReason.license_restricted,
+    ]
+    assert exc_info.value.conflicts[0].type is ResourceTypeName.connection_filesets
+    assert exc_info.value.conflicts[0].id == "0b6c2f0e-4a0d-4d8e-9a57-2f0f3c1d9e11"
+    assert exc_info.value.conflicts[1].type is ResourceTypeName.connections
+    assert exc_info.value.conflicts[2].type is None
+
+
+def test_get_project_delete_conflicts_with_delete_resources(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.get(
+            "http://test-server/api/projects/7/delete-check/",
+            json={"conflicts": [], "resource_counts": {"connections": 2}},
+        )
+        conflicts = client.get_project_delete_conflicts(ProjectId(7), delete_resources=True)
+
+    assert m.last_request.qs == {"resources": ["delete"]}
+    assert conflicts == []
 
 
 @pytest.mark.parametrize("status_code", [400, 404])
