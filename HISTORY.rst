@@ -2,6 +2,20 @@
 History
 =======
 
+1.12.0 (unreleased)
+-------------------
+
+* Renamed ``InstanceSecretLinkRequest`` to ``InstanceSecretLinkRequestCode``
+  and ``InstanceSecretLinkResponse`` to ``InstanceSecretLinkResponseCode``.
+* ``upload_license_file`` now returns the installed license as a ``LicenseInfo`` instead of ``None``,
+  or the new ``PendingLicense`` when the server keeps a license that requires activation pending
+  and the previous license keeps masking.
+* Added ``abandon_pending_license``, which removes the pending license.
+* Added ``get_license_activation_request``, which returns the activation request code
+  for the pending license as a ``LicenseActivationRequestCode``.
+* Added ``requires_activation`` and ``is_activated`` to ``LicenseInfo``,
+  both ``None`` on a server without license activation.
+
 1.11.0 (2026-12-22)
 -------------------
 

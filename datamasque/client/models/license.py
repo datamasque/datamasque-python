@@ -1,9 +1,9 @@
-"""Typed response shape for the license endpoint."""
+"""Typed response shapes for the license endpoints."""
 
-from datetime import datetime
-from typing import Optional
+from datetime import date, datetime, time
+from typing import Any, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 class SwitchableLicenseMetadata(BaseModel):
@@ -32,7 +32,9 @@ class SwitchableLicenseMetadata(BaseModel):
 
 class LicenseInfo(BaseModel):
     """
-    License information returned by `GET /api/license/`.
+    The license in effect on the server.
+
+    Returned by `GET /api/license/` and by `upload_license_file`.
 
     Core fields (`uuid`, `name`, `type`, `is_expired`, `uploadable`)
     are always present in the server response.
@@ -49,6 +51,10 @@ class LicenseInfo(BaseModel):
     version: Optional[str] = None
     raw_type: Optional[str] = None
     expiry_date: Optional[datetime] = None
+    """
+    Midnight on the expiry date when the server sends only a date, such as `2027-12-01`.
+    `None` when the license does not expire.
+    """
     quota_tb: Optional[float] = None
     maximum_node_count: Optional[int] = None
     row_limit: Optional[int] = None
@@ -58,3 +64,83 @@ class LicenseInfo(BaseModel):
     is_contract_product: Optional[bool] = None
     contract_license_type: Optional[str] = None
     switchable_license_metadata: Optional[SwitchableLicenseMetadata] = None
+    requires_activation: Optional[bool] = None
+    """
+    `True` when the license cannot mask until this deployment has activated it.
+    `None` on a server without license activation.
+    A license with `requires_activation` `True` and `is_activated` `False` cannot mask;
+    other checks, such as expiry, also apply.
+    """
+    is_activated: Optional[bool] = None
+    """
+    `True` when this deployment has a verified activation.
+    Always `False` when `requires_activation` is `False`,
+    and `None` on a server without license activation.
+    """
+
+    @field_validator("expiry_date", mode="before")
+    @classmethod
+    def _widen_date_to_datetime(cls, value: Any) -> Any:
+        """Reads a date-only expiry as midnight, which older pydantic versions refuse for a `datetime` field."""
+        if isinstance(value, str) and len(value) == len("YYYY-MM-DD"):
+            value = date.fromisoformat(value)
+        if isinstance(value, date) and not isinstance(value, datetime):
+            return datetime.combine(value, time())
+        return value
+
+
+class PendingLicense(BaseModel):
+    """
+    A license that requires activation, uploaded but not yet activated.
+
+    The server keeps the previous license in effect while this one is pending,
+    and the pending license grants nothing until it is activated.
+
+    To activate it, call `get_license_activation_request`
+    and paste its `request_code` into the activation page of the DataMasque Portal.
+    This version of the library cannot submit the response code that the Portal returns.
+    Until the license is activated, `get_current_license_info` returns the previous license.
+    `abandon_pending_license` removes the pending license instead.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    uuid: str
+    name: str
+    type: str
+    """The license type the server applies, such as `foundation`."""
+    raw_type: str
+    """The license type as written in the license file, such as `FOUNDATION`."""
+    platform_name: str
+    """The platform the license is issued for, such as `Docker` or `AWS Marketplace BYOL`."""
+    start_date: date
+    expiry_date: Optional[date] = None
+    """`None` when the license does not expire."""
+
+
+class LicenseActivationRequestCode(BaseModel):
+    """
+    The activation request code for the license that is pending activation.
+
+    Paste `request_code` into the activation page of the DataMasque Portal.
+    The server returns the same code until the pending license is abandoned or replaced,
+    the platform identity of the DataMasque instance changes,
+    or DataMasque restarts.
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    request_code: str
+    """The code to paste into the activation page of the DataMasque Portal, starting with `DMACT1.REQ.`."""
+    environment_fingerprint: Optional[str]
+    """
+    The identity of the platform the DataMasque instance runs on.
+    On EC2 it is the instance ID, such as `ec2:i-0123456789abcdef0`.
+    `None` on a platform with no identity that DataMasque supports,
+    such as a virtual machine or Docker host outside of a cloud platform.
+    """
+    created_at: datetime
+    """
+    When the server created this request.
+    It changes only when the server creates a new request, as described above.
+    """
