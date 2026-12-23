@@ -134,7 +134,8 @@ class LicenseActivationRequestCode(BaseModel):
     """The code to paste into the activation page of the DataMasque Portal, starting with `DMACT1.REQ.`."""
     environment_fingerprint: Optional[str]
     """
-    The identity of the platform the DataMasque instance runs on, such as `ec2:i-0123456789abcdef0`.
+    The identity of the platform the DataMasque instance runs on.
+    On EC2 it is the instance ID, such as `ec2:i-0123456789abcdef0`.
     `None` on a platform with no identity that DataMasque supports,
     such as a virtual machine or Docker host outside of a cloud platform.
     """
