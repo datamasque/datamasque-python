@@ -373,16 +373,18 @@ class BaseClient:
         for results in self._iter_pages(path, params=params, page_size=page_size):
             yield from (model.model_validate(item) for item in results)
 
-    def _iter_pages(self, path: str, *, params: Optional[dict] = None, page_size: int = 100) -> Iterator[Any]:
+    def _iter_pages(self, path: str, *, params: Optional[dict] = None, page_size: Optional[int] = 100) -> Iterator[Any]:
         """
         Iterate the `results` of each page of an admin-server list endpoint.
 
         Opts into pagination by sending `limit`/`offset` on the first request,
         then follows the absolute `next` URL returned by the server.
+        With `page_size` set to `None`, no `limit` is sent and the endpoint's own default page size applies.
         """
 
         first_params = dict(params or {})
-        first_params.setdefault("limit", page_size)
+        if page_size is not None:
+            first_params.setdefault("limit", page_size)
         first_params.setdefault("offset", 0)
 
         url: Optional[str] = path
@@ -417,3 +419,25 @@ def read_file_or_content(file_or_content: FileOrContent, fallback_file_name: str
         file_or_content = BytesIO(file_or_content.read().encode())
 
     return fallback_file_name, file_or_content
+
+
+# `list_resources` returns a ruleset without its YAML unless it is called with these arguments.
+RULESET_YAML_GETTER = "list_resources(expand=[ResourceExpansion.details], include_yaml=True)"
+
+
+def require_yaml(yaml: Optional[str], action: str, description: str, getter: str) -> str:
+    """
+    Returns `yaml`, or raises `ValueError` when it is empty or `None`.
+
+    Saving or pushing a resource needs its YAML, and a model listed without it has `yaml` set to `None`.
+    `action` completes "Cannot ...", `description` names the resource type and `getter` names the method
+    that fetches the resource with its YAML.
+    """
+
+    if not yaml:
+        raise ValueError(
+            f"Cannot {action} without YAML content (yaml is empty or unset); "
+            f"fetch the {description} with its YAML using `{getter}` first"
+        )
+
+    return yaml

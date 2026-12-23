@@ -360,7 +360,7 @@ def test_update_rg_config_no_yaml_raises(client: DataMasqueClient) -> None:
     listed = RGConfig(name="test_config", project=PROJECT)
     listed.id = RGConfigId(CONFIG_ID_1)
 
-    with pytest.raises(ValueError, match="yaml is None"):
+    with pytest.raises(ValueError, match="without YAML content"):
         client.update_rg_config(listed)
 
 

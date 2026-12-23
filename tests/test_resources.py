@@ -1,25 +1,42 @@
 """Tests for listing and moving resources with the DataMasque client."""
 
 from datetime import datetime
-from typing import Any, Optional, cast
+from typing import Any, Callable, Optional, cast
 
 import pytest
 import requests_mock
 
 from datamasque.client import (
+    CertificateFile,
     ConnectionResource,
+    DatabaseConnectionConfig,
     DataMasqueApiError,
     DataMasqueClient,
+    DataMasqueException,
+    DiscoveryConfig,
+    DiscoveryConfigLibrary,
+    DiscoveryConfigType,
     MaskType,
+    OracleWalletFile,
     Project,
     ProjectId,
     Resource,
+    ResourceDetails,
+    ResourceExpansion,
     ResourceMoveConflictError,
     ResourceMoveConflictReason,
     ResourceOrdering,
     ResourceTypeName,
+    RGConfig,
+    Ruleset,
+    RulesetLibrary,
     RulesetResource,
+    SeedFile,
+    SnowflakeKeyFile,
+    SslZipFile,
+    TableReference,
 )
+from datamasque.client.models.resource import RESOURCE_DETAILS_PARSER_BY_TYPE_NAME
 
 RULESET = {
     "id": "0b6c2f0e-4a0d-4d8e-9a57-2f0f3c1d9e11",
@@ -78,6 +95,7 @@ def test_list_resources_groups_them_by_type_name(client: DataMasqueClient) -> No
     assert type(seed) is Resource
     assert seed.project is None
     assert seed.position is None
+    assert seed.details is None
 
 
 def test_list_resources_lists_certificate_files(client: DataMasqueClient) -> None:
@@ -125,7 +143,6 @@ def test_list_resources_sends_its_filters(client: DataMasqueClient) -> None:
         "type": ["rulesets", "connections"],
         "search": ["customers"],
         "ordering": ["modified"],
-        "limit": ["500"],
         "offset": ["0"],
     }
 
@@ -212,6 +229,356 @@ def test_list_resources_raises_for_a_caller_who_cannot_list_them(client: DataMas
             client.list_resources()
 
     assert raised.value.response.status_code == 403
+
+
+# The bodies each type's own endpoint returns, without `config_yaml`, as `expand=details` adds them to a row.
+CONNECTION_DETAILS = {
+    "id": CONNECTION["id"],
+    "name": "customers_db",
+    "project": "7-banking",
+    "mask_type": "database",
+    "db_type": "mysql",
+    "host": "customers.example.com",
+    "port": 3306,
+    "database": "customers",
+    "user": "masker",
+}
+SSL_ZIP_DETAILS = {
+    "id": "1f2e3d4c-0000-4000-8000-000000000001",
+    "name": "mysql_ssl.zip",
+    "project": "7-banking",
+    "created_date": "2026-10-01T10:00:00Z",
+    "modified_date": "2026-10-02T10:00:00Z",
+}
+ORACLE_WALLET_DETAILS = SSL_ZIP_DETAILS | {"id": "1f2e3d4c-0000-4000-8000-000000000002", "name": "wallet.zip"}
+SNOWFLAKE_KEY_DETAILS = SSL_ZIP_DETAILS | {"id": "1f2e3d4c-0000-4000-8000-000000000003", "name": "snowflake.p8"}
+CERTIFICATE_DETAILS = SSL_ZIP_DETAILS | {
+    "id": "1f2e3d4c-0000-4000-8000-000000000004",
+    "name": "root-ca.pem",
+    "certificates": [{"is_ca": True, "is_self_signed": True, "not_valid_after": "2031-05-01T00:00:00Z"}],
+    "unusable_reason": None,
+}
+SEED_DETAILS = {
+    "id": BUILT_IN_SEED["id"],
+    "name": "first_names.csv",
+    "project": None,
+    "created_date": "2026-01-01T00:00:00Z",
+    "modified_date": "2026-01-01T00:00:00Z",
+}
+TABLE_REFERENCE_DETAILS = {
+    "id": "1f2e3d4c-0000-4000-8000-000000000005",
+    "name": "customer_identities",
+    "project": "7-banking",
+    "connection": CONNECTION["id"],
+    "source": "identities/customers.csv",
+    "options": {"format": "csv", "delimiter": ",", "encoding": "utf-8", "quotechar": '"', "null_string": None},
+    "created": "2026-10-01T10:00:00Z",
+    "modified": "2026-10-02T10:00:00Z",
+}
+RULESET_DETAILS = {
+    "id": RULESET["id"],
+    "name": "mask_customers",
+    "project": "7-banking",
+    "mask_type": "database",
+    "is_valid": "valid",
+}
+RULESET_LIBRARY_DETAILS = {
+    "id": "1f2e3d4c-0000-4000-8000-000000000006",
+    "name": "email_functions",
+    "project": "7-banking",
+    "is_valid": "valid",
+    "created": "2026-10-01T10:00:00Z",
+    "modified": "2026-10-02T10:00:00Z",
+}
+DISCOVERY_CONFIG_DETAILS = {
+    "id": "1f2e3d4c-0000-4000-8000-000000000007",
+    "name": "find_customers",
+    "project": "7-banking",
+    "config_type": "database",
+    "discovery_kind": "structured",
+    "archived": False,
+    "created": "2026-10-01T10:00:00Z",
+    "modified": "2026-10-02T10:00:00Z",
+}
+DISCOVERY_CONFIG_LIBRARY_DETAILS = {
+    "id": "1f2e3d4c-0000-4000-8000-000000000008",
+    "name": "customer_labels",
+    "project": "7-banking",
+    "is_valid": "valid",
+    "validation_error": None,
+    "usage_count": 0,
+    "created": "2026-10-01T10:00:00Z",
+    "modified": "2026-10-02T10:00:00Z",
+}
+RG_CONFIG_DETAILS = {
+    "id": "1f2e3d4c-0000-4000-8000-000000000009",
+    "name": "generate_customers",
+    "project": "7-banking",
+    "archived": False,
+    "created": "2026-10-01T10:00:00Z",
+    "modified": "2026-10-02T10:00:00Z",
+}
+
+
+def listed_with_details(details: dict[str, Any]) -> dict[str, Any]:
+    """Builds the listing row of the resource that `details` describes, with `details` added."""
+    summary_fields = ("id", "name", "project", "created", "modified", "mask_type", "config_type")
+    return {field: details[field] for field in summary_fields if field in details} | {"details": details}
+
+
+@pytest.mark.parametrize(
+    ("type_name", "details", "expected_model"),
+    [
+        (ResourceTypeName.connections, CONNECTION_DETAILS, DatabaseConnectionConfig),
+        (ResourceTypeName.connection_filesets, SSL_ZIP_DETAILS, SslZipFile),
+        (ResourceTypeName.oracle_wallets, ORACLE_WALLET_DETAILS, OracleWalletFile),
+        (ResourceTypeName.snowflake_keys, SNOWFLAKE_KEY_DETAILS, SnowflakeKeyFile),
+        (ResourceTypeName.certificates, CERTIFICATE_DETAILS, CertificateFile),
+        (ResourceTypeName.table_references, TABLE_REFERENCE_DETAILS, TableReference),
+        (ResourceTypeName.rulesets, RULESET_DETAILS, Ruleset),
+        (ResourceTypeName.ruleset_libraries, RULESET_LIBRARY_DETAILS, RulesetLibrary),
+        (ResourceTypeName.discovery_configs, DISCOVERY_CONFIG_DETAILS, DiscoveryConfig),
+        (ResourceTypeName.discovery_config_libraries, DISCOVERY_CONFIG_LIBRARY_DETAILS, DiscoveryConfigLibrary),
+        (ResourceTypeName.ruleset_generation_configs, RG_CONFIG_DETAILS, RGConfig),
+        (ResourceTypeName.seeds, SEED_DETAILS, SeedFile),
+    ],
+)
+def test_list_resources_with_details_gives_each_type_its_model(
+    client: DataMasqueClient,
+    type_name: ResourceTypeName,
+    details: dict[str, Any],
+    expected_model: type[ResourceDetails],
+) -> None:
+    with requests_mock.Mocker() as m:
+        m.get("http://test-server/api/resources/", json=page({type_name.value: [listed_with_details(details)]}))
+        resources = client.list_resources(expand=[ResourceExpansion.details])
+
+    (resource,) = resources[type_name]
+    assert type(resource.details) is expected_model
+    assert cast(ResourceDetails, resource.details).name == details["name"]
+
+
+def test_dumping_a_listed_connection_keeps_the_fields_of_its_connection_type(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.get(
+            "http://test-server/api/resources/",
+            json=page({ResourceTypeName.connections.value: [listed_with_details(CONNECTION_DETAILS)]}),
+        )
+        resources = client.list_resources(expand=[ResourceExpansion.details])
+
+    (connection,) = resources[ResourceTypeName.connections]
+    dumped_details = connection.model_dump()["details"]
+    assert dumped_details["db_type"] == "mysql"
+    assert dumped_details["host"] == "customers.example.com"
+    assert dumped_details["port"] == 3306
+
+
+def test_every_resource_type_has_a_details_parser() -> None:
+    assert set(RESOURCE_DETAILS_PARSER_BY_TYPE_NAME) == set(ResourceTypeName)
+
+
+@pytest.mark.parametrize(
+    ("type_name", "details"),
+    [
+        (ResourceTypeName.rulesets, RULESET_DETAILS),
+        (ResourceTypeName.ruleset_libraries, RULESET_LIBRARY_DETAILS),
+        (ResourceTypeName.discovery_configs, DISCOVERY_CONFIG_DETAILS),
+        (ResourceTypeName.discovery_config_libraries, DISCOVERY_CONFIG_LIBRARY_DETAILS),
+        (ResourceTypeName.ruleset_generation_configs, RG_CONFIG_DETAILS),
+    ],
+)
+@pytest.mark.parametrize(
+    ("yaml_fields", "expected_yaml"),
+    [
+        ({}, None),
+        ({"config_yaml": "version: '1.0'\n"}, "version: '1.0'\n"),
+    ],
+)
+def test_listed_details_have_yaml_only_when_the_body_has_config_yaml(
+    client: DataMasqueClient,
+    type_name: ResourceTypeName,
+    details: dict[str, Any],
+    yaml_fields: dict[str, str],
+    expected_yaml: Optional[str],
+) -> None:
+    with requests_mock.Mocker() as m:
+        m.get(
+            "http://test-server/api/resources/",
+            json=page({type_name.value: [listed_with_details(details | yaml_fields)]}),
+        )
+        resources = client.list_resources(expand=[ResourceExpansion.details])
+
+    (resource,) = resources[type_name]
+    listed_details = resource.details
+    assert isinstance(listed_details, (Ruleset, RulesetLibrary, DiscoveryConfig, DiscoveryConfigLibrary, RGConfig))
+    assert listed_details.yaml == expected_yaml
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected_params"),
+    [
+        ({"expand": [ResourceExpansion.details]}, {"expand": ["details"]}),
+        (
+            {"expand": [ResourceExpansion.details], "include_yaml": True},
+            {"expand": ["details"], "include_yaml": ["true"]},
+        ),
+        ({"include_yaml": True}, {"include_yaml": ["true"]}),
+    ],
+)
+def test_list_resources_sends_expand_and_include_yaml(
+    client: DataMasqueClient, kwargs: dict[str, Any], expected_params: dict[str, list[str]]
+) -> None:
+    with requests_mock.Mocker() as m:
+        m.get("http://test-server/api/resources/", json=page({}))
+        client.list_resources(**kwargs)
+
+    assert m.last_request.qs == {"ordering": ["type"], "offset": ["0"]} | expected_params
+
+
+def test_list_resources_with_include_yaml_alone_returns_summaries(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.get("http://test-server/api/resources/", json=page({"rulesets": [RULESET]}))
+        resources = client.list_resources(include_yaml=True)
+
+    (ruleset,) = resources[ResourceTypeName.rulesets]
+    assert ruleset.details is None
+
+
+def test_list_resources_with_details_raises_when_the_server_returns_no_details(client: DataMasqueClient) -> None:
+    with requests_mock.Mocker() as m:
+        m.get("http://test-server/api/resources/", json=page({"rulesets": [RULESET]}))
+        with pytest.raises(DataMasqueException) as raised:
+            client.list_resources(expand=[ResourceExpansion.details])
+
+    assert str(raised.value) == (
+        "The server returned no `details` for a listed resource; `expand=details` requires server version 3.27.01"
+    )
+
+
+SAVED_MODEL_ID = "1f2e3d4c-0000-4000-8000-00000000000a"
+YAML_MODEL_SAVES: list[tuple[Callable[[DataMasqueClient, Optional[str]], object], str]] = [
+    (
+        lambda client, yaml: client.create_or_update_ruleset(
+            Ruleset(name="mask_customers", project="7-banking", yaml=yaml)
+        ),
+        "Cannot save a ruleset without YAML content (yaml is empty or unset); "
+        "fetch the ruleset with its YAML using "
+        "`list_resources(expand=[ResourceExpansion.details], include_yaml=True)` first",
+    ),
+    (
+        lambda client, yaml: client.create_or_update_ruleset_library(
+            RulesetLibrary(name="email_functions", project="7-banking", yaml=yaml)
+        ),
+        "Cannot save a ruleset library without YAML content (yaml is empty or unset); "
+        "fetch the ruleset library with its YAML using `get_ruleset_library` first",
+    ),
+    (
+        lambda client, yaml: client.create_or_update_discovery_config(
+            DiscoveryConfig(
+                name="find_customers", project="7-banking", config_type=DiscoveryConfigType.database, yaml=yaml
+            )
+        ),
+        "Cannot save a discovery config without YAML content (yaml is empty or unset); "
+        "fetch the discovery config with its YAML using `get_discovery_config` first",
+    ),
+    (
+        lambda client, yaml: client.create_or_update_discovery_config_library(
+            DiscoveryConfigLibrary(name="customer_labels", project="7-banking", yaml=yaml)
+        ),
+        "Cannot save a discovery config library without YAML content (yaml is empty or unset); "
+        "fetch the discovery config library with its YAML using `get_discovery_config_library` first",
+    ),
+    (
+        lambda client, yaml: client.create_or_update_rg_config(
+            RGConfig(name="generate_customers", project="7-banking", yaml=yaml)
+        ),
+        "Cannot save an RG config without YAML content (yaml is empty or unset); "
+        "fetch the RG config with its YAML using `get_rg_config` first",
+    ),
+    (
+        lambda client, yaml: client.create_ruleset_library(
+            RulesetLibrary(name="email_functions", project="7-banking", yaml=yaml)
+        ),
+        "Cannot create a ruleset library without YAML content (yaml is empty or unset); "
+        "fetch the ruleset library with its YAML using `get_ruleset_library` first",
+    ),
+    (
+        lambda client, yaml: client.update_ruleset_library(
+            RulesetLibrary(id=SAVED_MODEL_ID, name="email_functions", project="7-banking", yaml=yaml)
+        ),
+        "Cannot update a ruleset library without YAML content (yaml is empty or unset); "
+        "fetch the ruleset library with its YAML using `get_ruleset_library` first",
+    ),
+    (
+        lambda client, yaml: client.create_discovery_config(
+            DiscoveryConfig(
+                name="find_customers",
+                project="7-banking",
+                config_type=DiscoveryConfigType.database,
+                yaml=yaml,
+            )
+        ),
+        "Cannot create a discovery config without YAML content (yaml is empty or unset); "
+        "fetch the discovery config with its YAML using `get_discovery_config` first",
+    ),
+    (
+        lambda client, yaml: client.update_discovery_config(
+            DiscoveryConfig(
+                id=SAVED_MODEL_ID,
+                name="find_customers",
+                project="7-banking",
+                config_type=DiscoveryConfigType.database,
+                yaml=yaml,
+            )
+        ),
+        "Cannot update a discovery config without YAML content (yaml is empty or unset); "
+        "fetch the discovery config with its YAML using `get_discovery_config` first",
+    ),
+    (
+        lambda client, yaml: client.create_discovery_config_library(
+            DiscoveryConfigLibrary(name="customer_labels", project="7-banking", yaml=yaml)
+        ),
+        "Cannot create a discovery config library without YAML content (yaml is empty or unset); "
+        "fetch the discovery config library with its YAML using `get_discovery_config_library` first",
+    ),
+    (
+        lambda client, yaml: client.update_discovery_config_library(
+            DiscoveryConfigLibrary(id=SAVED_MODEL_ID, name="customer_labels", project="7-banking", yaml=yaml)
+        ),
+        "Cannot update a discovery config library without YAML content (yaml is empty or unset); "
+        "fetch the discovery config library with its YAML using `get_discovery_config_library` first",
+    ),
+    (
+        lambda client, yaml: client.create_rg_config(
+            RGConfig(name="generate_customers", project="7-banking", yaml=yaml)
+        ),
+        "Cannot create an RG config without YAML content (yaml is empty or unset); "
+        "fetch the RG config with its YAML using `get_rg_config` first",
+    ),
+    (
+        lambda client, yaml: client.update_rg_config(
+            RGConfig(id=SAVED_MODEL_ID, name="generate_customers", project="7-banking", yaml=yaml)
+        ),
+        "Cannot update an RG config without YAML content (yaml is empty or unset); "
+        "fetch the RG config with its YAML using `get_rg_config` first",
+    ),
+]
+
+
+@pytest.mark.parametrize("yaml", [None, ""])
+@pytest.mark.parametrize(("save", "expected_message"), YAML_MODEL_SAVES)
+def test_save_without_yaml_raises_without_a_request(
+    client: DataMasqueClient,
+    save: Callable[[DataMasqueClient, Optional[str]], object],
+    expected_message: str,
+    yaml: Optional[str],
+) -> None:
+    with requests_mock.Mocker() as m:
+        with pytest.raises(ValueError) as raised:
+            save(client, yaml)
+
+    assert str(raised.value) == expected_message
+    assert m.call_count == 0
 
 
 # The move methods accept a listed `Resource` or a plain ID.

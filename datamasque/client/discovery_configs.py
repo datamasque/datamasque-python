@@ -1,7 +1,7 @@
 import logging
 from typing import Iterator, Optional, Union
 
-from datamasque.client.base import BaseClient
+from datamasque.client.base import BaseClient, require_yaml
 from datamasque.client.exceptions import DataMasqueApiError
 from datamasque.client.models.discovery_config import (
     DiscoveryConfig,
@@ -86,11 +86,12 @@ class DiscoveryConfigClient(BaseClient):
         Sets the config's server-assigned fields
         (`id`, `is_valid`, `validation_error`, `validation_error_details`, `created`, `modified`)
         and returns the config.
+
+        Raises:
+            ValueError: The config's `yaml` is empty or `None`, as it is on a config listed without its YAML.
         """
 
-        if not config.yaml:
-            raise ValueError("Cannot create a discovery config without YAML content (yaml is empty)")
-
+        require_yaml(config.yaml, "create a discovery config", "discovery config", "get_discovery_config")
         data = config.model_dump(exclude_none=True, by_alias=True, mode="json") | self._default_project_field(
             config.project
         )
@@ -117,12 +118,7 @@ class DiscoveryConfigClient(BaseClient):
         if config.id is None:
             raise ValueError("Cannot update a discovery config that has not been created yet (id is None)")
 
-        if not config.yaml:
-            raise ValueError(
-                "Cannot update a discovery config without YAML content (yaml is empty or unset); "
-                "list results omit YAML, so fetch the full config with `get_discovery_config` first"
-            )
-
+        require_yaml(config.yaml, "update a discovery config", "discovery config", "get_discovery_config")
         data = config.model_dump(exclude_none=True, by_alias=True, mode="json")
         response = self.make_request("PUT", f"/api/discovery/configs/{config.id}/", data=data)
         updated = DiscoveryConfig.model_validate(response.json())
@@ -140,8 +136,12 @@ class DiscoveryConfigClient(BaseClient):
         With no `project` set, the client's `default_project` is used, else the server's only active project,
         and `DataMasqueException` is raised when it has no active project or more than one.
         Sets the config's `id` property.
+
+        Raises:
+            ValueError: The config's `yaml` is empty or `None`, as it is on a config listed without its YAML.
         """
 
+        require_yaml(config.yaml, "save a discovery config", "discovery config", "get_discovery_config")
         existing_id = self._get_discovery_config_id_by_name(
             config.name, config.config_type, self._resolve_project(config.project)
         )

@@ -4,7 +4,7 @@ from typing import Literal, Optional, Union
 
 from pydantic import BaseModel
 
-from datamasque.client.base import BaseClient
+from datamasque.client.base import RULESET_YAML_GETTER, BaseClient, require_yaml
 from datamasque.client.models.discovery_config import DiscoveryConfig
 from datamasque.client.models.discovery_config_library import DiscoveryConfigLibrary
 from datamasque.client.models.git import GitFile
@@ -50,16 +50,6 @@ class _GitPushPath(BaseModel):
 
 def _branch_param(branch: Optional[str]) -> dict[str, str]:
     return {} if branch is None else {"branch": branch}
-
-
-def _require_yaml(yaml: Optional[str], description: str, getter: str) -> str:
-    if not yaml:
-        raise ValueError(
-            f"Cannot push a {description} to git without YAML content (yaml is empty or unset); "
-            f"fetch the {description} with its YAML using `{getter}` first"
-        )
-
-    return yaml
 
 
 class GitClient(BaseClient):
@@ -145,7 +135,7 @@ class GitClient(BaseClient):
         but the given ruleset is not updated.
 
         Raises:
-            ValueError: The ruleset's `yaml` is empty.
+            ValueError: The ruleset's `yaml` is empty or `None`, as it is on a ruleset listed without its YAML.
             DataMasqueApiError: With status 409 when another ruleset uses or would write the file,
               and with status 400 when nothing changed, the repository has a file where the path needs a folder,
               or no project is set and the server does not have exactly one active project.
@@ -154,7 +144,7 @@ class GitClient(BaseClient):
         self._push_to_git(
             _RULESET,
             self._ruleset_git_target(ruleset),
-            _require_yaml(ruleset.yaml, "ruleset", "list_rulesets"),
+            require_yaml(ruleset.yaml, "push a ruleset to git", "ruleset", RULESET_YAML_GETTER),
             commit_message,
             branch=branch,
             extension=extension,
@@ -224,7 +214,7 @@ class GitClient(BaseClient):
         self._push_to_git(
             _RULESET_LIBRARY,
             self._library_git_target(_RULESET_LIBRARY, library),
-            _require_yaml(library.yaml, "ruleset library", "get_ruleset_library"),
+            require_yaml(library.yaml, "push a ruleset library to git", "ruleset library", "get_ruleset_library"),
             commit_message,
             branch=branch,
             extension=extension,
@@ -292,7 +282,7 @@ class GitClient(BaseClient):
         self._push_to_git(
             _DISCOVERY_CONFIG,
             self._discovery_config_git_target(config),
-            _require_yaml(config.yaml, "discovery config", "get_discovery_config"),
+            require_yaml(config.yaml, "push a discovery config to git", "discovery config", "get_discovery_config"),
             commit_message,
             branch=branch,
             extension=extension,
@@ -364,7 +354,12 @@ class GitClient(BaseClient):
         self._push_to_git(
             _DISCOVERY_CONFIG_LIBRARY,
             self._library_git_target(_DISCOVERY_CONFIG_LIBRARY, library),
-            _require_yaml(library.yaml, "discovery config library", "get_discovery_config_library"),
+            require_yaml(
+                library.yaml,
+                "push a discovery config library to git",
+                "discovery config library",
+                "get_discovery_config_library",
+            ),
             commit_message,
             branch=branch,
             extension=extension,

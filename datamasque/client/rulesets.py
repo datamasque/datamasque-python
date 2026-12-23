@@ -1,6 +1,6 @@
 import logging
 
-from datamasque.client.base import BaseClient
+from datamasque.client.base import RULESET_YAML_GETTER, BaseClient, require_yaml
 from datamasque.client.exceptions import DataMasqueException
 from datamasque.client.models.project import ProjectIdentifier, unwrap_project_id
 from datamasque.client.models.ruleset import Ruleset, RulesetId, RulesetType
@@ -25,8 +25,12 @@ class RulesetClient(BaseClient):
         and `DataMasqueException` is raised when it has no active project or more than one.
         Populates the given ruleset's `id`, `is_valid`, `validation_errors`, `unlicensed_feature_warnings`,
         and `git` fields from the server response, and returns the same ruleset instance for convenience.
+
+        Raises:
+            ValueError: The ruleset's `yaml` is empty or `None`, as it is on a ruleset listed without its YAML.
         """
 
+        require_yaml(ruleset.yaml, "save a ruleset", "ruleset", RULESET_YAML_GETTER)
         # The server finds the existing ruleset itself, so this only checks that an unset project resolves.
         self._resolve_project(ruleset.project)
         data = ruleset.model_dump(exclude_none=True, by_alias=True, mode="json") | self._default_project_field(

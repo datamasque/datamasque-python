@@ -3,18 +3,70 @@
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from enum import Enum
-from typing import Optional, Union
+from typing import Callable, Optional, Union
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, SerializeAsAny
 
-from datamasque.client.models.discovery_config import DiscoveryConfigType
+from datamasque.client.models.connection import ConnectionConfig, validate_connection
+from datamasque.client.models.discovery_config import DiscoveryConfig, DiscoveryConfigType
+from datamasque.client.models.discovery_config_library import DiscoveryConfigLibrary
+from datamasque.client.models.files import (
+    CertificateFile,
+    OracleWalletFile,
+    SeedFile,
+    SnowflakeKeyFile,
+    SslZipFile,
+)
 from datamasque.client.models.resource_type import ResourceTypeName
+from datamasque.client.models.rg_config import RGConfig
+from datamasque.client.models.ruleset import Ruleset
+from datamasque.client.models.ruleset_library import RulesetLibrary
 from datamasque.client.models.runs import MaskType
+from datamasque.client.models.table_reference import TableReference
+
+ResourceDetails = Union[
+    ConnectionConfig,
+    SslZipFile,
+    OracleWalletFile,
+    SnowflakeKeyFile,
+    CertificateFile,
+    TableReference,
+    Ruleset,
+    RulesetLibrary,
+    DiscoveryConfig,
+    DiscoveryConfigLibrary,
+    RGConfig,
+    SeedFile,
+]
+"""The client's model of a listed resource, as `Resource.details` holds it."""
+
+RESOURCE_DETAILS_PARSER_BY_TYPE_NAME: dict[ResourceTypeName, Callable[[dict], ResourceDetails]] = {
+    ResourceTypeName.connections: validate_connection,
+    ResourceTypeName.connection_filesets: SslZipFile.model_validate,
+    ResourceTypeName.oracle_wallets: OracleWalletFile.model_validate,
+    ResourceTypeName.snowflake_keys: SnowflakeKeyFile.model_validate,
+    ResourceTypeName.certificates: CertificateFile.model_validate,
+    ResourceTypeName.table_references: TableReference.model_validate,
+    ResourceTypeName.rulesets: Ruleset.model_validate,
+    ResourceTypeName.ruleset_libraries: RulesetLibrary.model_validate,
+    ResourceTypeName.discovery_configs: DiscoveryConfig.model_validate,
+    ResourceTypeName.discovery_config_libraries: DiscoveryConfigLibrary.model_validate,
+    ResourceTypeName.ruleset_generation_configs: RGConfig.model_validate,
+    ResourceTypeName.seeds: SeedFile.model_validate,
+}
+"""The function that turns a listed resource's `details` body into the client's model, for each type."""
+
+
+class ResourceExpansion(str, Enum):
+    """A part that `list_resources` can add to each resource it lists."""
+
+    details = "details"
+    """The resource's full model, in `Resource.details`."""
 
 
 class Resource(BaseModel):
     """
-    One resource in the resources listing: the summary the listing gives, not the resource's full model.
+    One resource in the resources listing: the summary the listing gives, and its full model when requested.
 
     Connections, rulesets and discovery configs are listed as the subclasses that add the field each carries.
     """
@@ -34,6 +86,12 @@ class Resource(BaseModel):
     Its index, counting from 0, among every resource the listing matched, in the listing's ordering.
     It changes with the filters and ordering, so it does not identify the resource.
     Requires server version 3.26.22, and is `None` on an older server.
+    """
+    # `ConnectionConfig` is a base class; without `SerializeAsAny` a dump keeps only its base fields.
+    details: Optional[SerializeAsAny[ResourceDetails]] = None
+    """
+    The client's model of the resource, such as `ConnectionConfig` or `Ruleset`,
+    when `list_resources` is called with `ResourceExpansion.details`, else `None`.
     """
 
 

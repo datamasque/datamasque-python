@@ -1,7 +1,7 @@
 import logging
 from typing import Optional, Union
 
-from datamasque.client.base import BaseClient
+from datamasque.client.base import BaseClient, require_yaml
 from datamasque.client.exceptions import DataMasqueApiError
 from datamasque.client.models.discovery_config_library import DiscoveryConfigLibrary, DiscoveryConfigLibraryId
 from datamasque.client.models.project import ProjectId, ProjectIdentifier, unwrap_project_id
@@ -76,11 +76,17 @@ class DiscoveryConfigLibraryClient(BaseClient):
 
         Sets the library's server-assigned fields
         (`id`, `is_valid`, `validation_error`, `usage_count`, `created`, `modified`) and returns the library.
+
+        Raises:
+            ValueError: The library's `yaml` is empty or `None`, as it is on a library listed without its YAML.
         """
 
-        if not library.yaml:
-            raise ValueError("Cannot create a discovery config library without YAML content (yaml is empty)")
-
+        require_yaml(
+            library.yaml,
+            "create a discovery config library",
+            "discovery config library",
+            "get_discovery_config_library",
+        )
         data = library.model_dump(exclude_none=True, by_alias=True, mode="json") | self._default_project_field(
             library.project
         )
@@ -107,12 +113,12 @@ class DiscoveryConfigLibraryClient(BaseClient):
         if library.id is None:
             raise ValueError("Cannot update a discovery config library that has not been created yet (id is None)")
 
-        if not library.yaml:
-            raise ValueError(
-                "Cannot update a discovery config library without YAML content (yaml is empty or unset); "
-                "list results omit YAML, so fetch the full library with `get_discovery_config_library` first"
-            )
-
+        require_yaml(
+            library.yaml,
+            "update a discovery config library",
+            "discovery config library",
+            "get_discovery_config_library",
+        )
         data = library.model_dump(exclude_none=True, by_alias=True, mode="json")
         response = self.make_request("PUT", f"/api/discovery/config-libraries/{library.id}/", data=data)
         updated = DiscoveryConfigLibrary.model_validate(response.json())
@@ -130,8 +136,14 @@ class DiscoveryConfigLibraryClient(BaseClient):
         With no `project` set, the client's `default_project` is used, else the server's only active project,
         and `DataMasqueException` is raised when it has no active project or more than one.
         Sets the library's `id` property.
+
+        Raises:
+            ValueError: The library's `yaml` is empty or `None`, as it is on a library listed without its YAML.
         """
 
+        require_yaml(
+            library.yaml, "save a discovery config library", "discovery config library", "get_discovery_config_library"
+        )
         library_id = self._get_discovery_config_library_id_by_name(library.name, self._resolve_project(library.project))
         if library_id is not None:
             library.id = library_id

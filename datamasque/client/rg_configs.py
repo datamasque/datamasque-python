@@ -1,7 +1,7 @@
 import logging
 from typing import Iterator, Optional, Union
 
-from datamasque.client.base import BaseClient
+from datamasque.client.base import BaseClient, require_yaml
 from datamasque.client.exceptions import DataMasqueApiError
 from datamasque.client.models.pagination import Page
 from datamasque.client.models.project import ProjectId, ProjectIdentifier, unwrap_project_id
@@ -76,8 +76,12 @@ class RGConfigClient(BaseClient):
 
         Sets the config's server-assigned fields
         (`id`, `is_valid`, `validation_errors`, `created`, `modified`) and returns the config.
+
+        Raises:
+            ValueError: The config's `yaml` is empty or `None`, as it is on a config listed without its YAML.
         """
 
+        require_yaml(config.yaml, "create an RG config", "RG config", "get_rg_config")
         data = config.model_dump(exclude_none=True, by_alias=True, mode="json") | self._default_project_field(
             config.project
         )
@@ -104,12 +108,7 @@ class RGConfigClient(BaseClient):
         if config.id is None:
             raise ValueError("Cannot update an RG config that has not been created yet (id is None)")
 
-        if config.yaml is None:
-            raise ValueError(
-                "Cannot update an RG config without YAML content (yaml is None); "
-                "list results omit YAML, so fetch the full config with `get_rg_config` first"
-            )
-
+        require_yaml(config.yaml, "update an RG config", "RG config", "get_rg_config")
         data = config.model_dump(exclude_none=True, by_alias=True, mode="json")
         response = self.make_request("PUT", f"/api/ruleset-generation-configs/{config.id}/", data=data)
         updated = RGConfig.model_validate(response.json())
@@ -126,8 +125,12 @@ class RGConfigClient(BaseClient):
         With no `project` set, the client's `default_project` is used, else the server's only active project,
         and `DataMasqueException` is raised when it has no active project or more than one.
         Sets the config's `id` property.
+
+        Raises:
+            ValueError: The config's `yaml` is empty or `None`, as it is on a config listed without its YAML.
         """
 
+        require_yaml(config.yaml, "save an RG config", "RG config", "get_rg_config")
         existing_id = self._get_rg_config_id_by_name(config.name, self._resolve_project(config.project))
         if existing_id is not None:
             config.id = existing_id

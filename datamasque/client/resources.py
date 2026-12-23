@@ -4,11 +4,13 @@ from collections.abc import Sequence
 from typing import Optional
 
 from datamasque.client.base import BaseClient
-from datamasque.client.exceptions import ResourceMoveConflictError
+from datamasque.client.exceptions import DataMasqueException, ResourceMoveConflictError
 from datamasque.client.models.project import ProjectIdentifier, unwrap_project_id
 from datamasque.client.models.resource import (
+    RESOURCE_DETAILS_PARSER_BY_TYPE_NAME,
     RESOURCE_MODEL_BY_TYPE_NAME,
     Resource,
+    ResourceExpansion,
     ResourceMoveConflict,
     ResourceMoveResult,
     ResourceOrdering,
@@ -32,6 +34,22 @@ def _move_request(resources: ResourcesByType, destination: ProjectIdentifier) ->
     return {"destination": str(unwrap_project_id(destination)), "resources": keys}
 
 
+def _get_listed_resource(type_name: ResourceTypeName, row: dict, has_details: bool) -> Resource:
+    summary = {field: value for field, value in row.items() if field != "details"}
+    resource = RESOURCE_MODEL_BY_TYPE_NAME.get(type_name, Resource).model_validate(summary)
+    if has_details:
+        # An older server ignores `expand`, so a missing `details` would otherwise look like a resource with no model.
+        if "details" not in row:
+            raise DataMasqueException(
+                "The server returned no `details` for a listed resource; "
+                "`expand=details` requires server version 3.27.01"
+            )
+
+        resource.details = RESOURCE_DETAILS_PARSER_BY_TYPE_NAME[type_name](row["details"])
+
+    return resource
+
+
 def _get_conflicts(body: dict) -> list[ResourceMoveConflict]:
     return [ResourceMoveConflict.model_validate(conflict) for conflict in body["conflicts"]]
 
@@ -47,10 +65,14 @@ class ResourceClient(BaseClient):
         search: Optional[str] = None,
         ordering: ResourceOrdering = ResourceOrdering.type,
         descending: bool = False,
-        page_size: int = 500,
+        page_size: Optional[int] = None,
+        expand: Optional[Sequence[ResourceExpansion]] = None,
+        include_yaml: bool = False,
     ) -> dict[ResourceTypeName, list[Resource]]:
         """
         Returns the resources the caller can manage, grouped by type, fetched in pages of `page_size`.
+
+        With no `page_size`, the server chooses the size of a page: 500 resources, or 100 with `expand`.
 
         `projects` limits them to those projects, each given as a `Project`, its `ProjectId` or its `<id>-<slug>` form;
         `types` to those types; and `search` to resources whose name contains every word of it, ignoring case.
@@ -65,8 +87,36 @@ class ResourceClient(BaseClient):
         Connections, rulesets and discovery configs are listed as `ConnectionResource`, `RulesetResource`
         and `DiscoveryConfigResource`.
 
+        With `ResourceExpansion.details` in `expand`, each resource's `details` holds the client's model of it,
+        as the type's own endpoint returns it.
+        The listing costs one request for each page.
+        Each type gives its model:
+
+        - `connections`: the `ConnectionConfig` subclass for its database or file type, as `list_connections` gives.
+        - `connection_filesets`: `SslZipFile`.
+        - `oracle_wallets`: `OracleWalletFile`.
+        - `snowflake_keys`: `SnowflakeKeyFile`.
+        - `certificates`: `CertificateFile`.
+        - `table_references`: `TableReference`.
+        - `rulesets`: `Ruleset`.
+        - `ruleset_libraries`: `RulesetLibrary`.
+        - `discovery_configs`: `DiscoveryConfig`.
+        - `discovery_config_libraries`: `DiscoveryConfigLibrary`.
+        - `ruleset_generation_configs`: `RGConfig`.
+        - `seeds`: `SeedFile`.
+
+        Every type in `ResourceTypeName` has a model.
+        `expand` requires server version 3.27.01.
+        The models of rulesets, ruleset libraries, discovery configs, discovery config libraries and RG configs
+        have `yaml` set to `None`, unless `include_yaml` is set.
+        The `create_*`, `update_*` and `create_or_update_*` methods of these types
+        raise `ValueError` for a model whose `yaml` is empty or `None`.
+        `include_yaml` has no effect without `ResourceExpansion.details` in `expand`.
+
         Raises:
             DataMasqueApiError: the server rejects the request, for example because a project does not exist.
+            DataMasqueException: `expand` has `ResourceExpansion.details` and the server returns a resource
+                without its details, because the server is older than version 3.27.01.
         """
 
         # `requests` leaves out a parameter whose value is an empty list, which would remove the filter.
@@ -84,6 +134,12 @@ class ResourceClient(BaseClient):
         if search is not None:
             params["search"] = search
         params["ordering"] = f"-{ordering.value}" if descending else ordering.value
+        if expand is not None:
+            params["expand"] = [expansion.value for expansion in expand]
+        if include_yaml:
+            params["include_yaml"] = "true"
+
+        has_details = expand is not None and ResourceExpansion.details in expand
 
         resources: defaultdict[ResourceTypeName, list[Resource]] = defaultdict(list)
         for results in self._iter_pages("/api/resources/", params=params, page_size=page_size):
@@ -92,8 +148,10 @@ class ResourceClient(BaseClient):
                     # A newer server can list a type this client does not know; leave it out rather than fail.
                     logger.debug('Skipped the resources of the unknown type "%s"', type_name)
                     continue
-                model = RESOURCE_MODEL_BY_TYPE_NAME.get(type_name, Resource)
-                resources[ResourceTypeName(type_name)].extend(model.model_validate(row) for row in rows)
+                known_type_name = ResourceTypeName(type_name)
+                resources[known_type_name].extend(
+                    _get_listed_resource(known_type_name, row, has_details) for row in rows
+                )
 
         return dict(resources)
 
