@@ -13,6 +13,12 @@ History
 * Added ``abandon_pending_license``, which removes the pending license.
 * Added ``get_license_activation_request``, which returns the activation request code
   for the pending license as a ``LicenseActivationRequestCode``.
+* Added ``activate_license``, which activates the pending license with the response code from the DataMasque Portal
+  and returns the installed license as a ``LicenseInfo``.
+  It raises ``LicenseActivationError`` when the server refuses the response code,
+  with the reason on ``.code``.
+* Added ``malformed_code``, ``newer_activation_format``, ``wrong_code_kind``, ``wrong_deployment``,
+  ``bad_signature`` and ``usage_data_corrupted`` to ``LicenseActivationErrorCode``.
 * Added ``requires_activation`` and ``is_activated`` to ``LicenseInfo``,
   both ``None`` on a server without license activation.
 
